@@ -206,6 +206,8 @@ def main() -> int:
     print(f"Wrote {paper_tar.name}: {n_paper} files, {b_paper/1048576:.2f} MiB raw, {paper_tar.stat().st_size/1048576:.2f} MiB gz")
 
     if not args.skip_verify:
+        verify_standalone_compile(tectonic, paper_tar, verify_dir)
+        print("Standalone extract + tectonic compile of cesaa_arxiv_paper_only.tar.gz PASSED (0 errors, 0 undefined refs/cites).")
         verify_standalone_compile(tectonic, full_tar, verify_dir)
         print("Standalone extract + tectonic compile of cesaa_arxiv_submission.tar.gz PASSED (0 errors, 0 undefined refs/cites).")
 

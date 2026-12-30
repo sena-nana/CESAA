@@ -5,8 +5,9 @@ CESAA Public Release Licensing
 --------------------------------------------------------------
 Applies to `scripts/` and `supplement/` (HLSL shaders, Direct3D 12 verification
 host, Python reference implementation, evaluation/audit scripts, CSV results,
-and procedural scene generators), except where `supplement/LICENSE` states
-otherwise (identical MIT License).
+and procedural scene generators; excluding
+`supplement/video/m1_temporal_shimmer_30f.mp4`, see Section 2), except where
+`supplement/LICENSE` states otherwise (identical MIT License).
 
 MIT License
 

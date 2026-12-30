@@ -37,16 +37,24 @@ def strip_latex_for_wordcount(tex: str) -> str:
     return text
 
 
-def check_abstract_word_count(tex: str, errors: list[str]) -> int:
+def check_abstract_word_count(tex: str, errors: list[str]) -> tuple[int, int, int]:
     m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.DOTALL)
     if not m:
         errors.append("Missing \\begin{abstract}...\\end{abstract} block.")
-        return 0
-    cleaned = strip_latex_for_wordcount(m.group(1))
-    words = [w for w in re.split(r"\s+", cleaned) if re.search(r"[A-Za-z0-9]", w)]
+        return 0, 0, 0
+    raw = m.group(1).strip()
+    raw_len = len(raw)
+    cleaned = strip_latex_for_wordcount(raw)
+    plain = re.sub(r"\s+", " ", cleaned).strip()
+    plain_len = len(plain)
+    words = [w for w in re.split(r"\s+", plain) if re.search(r"[A-Za-z0-9]", w)]
     if len(words) > 250:
         errors.append(f"Abstract word count {len(words)} exceeds 250-word limit.")
-    return len(words)
+    if raw_len > 1800:
+        errors.append(f"Abstract raw LaTeX length {raw_len} exceeds 1800-char limit (arXiv max 1920).")
+    if plain_len > 1800:
+        errors.append(f"Abstract plain-text length {plain_len} exceeds 1800-char limit (arXiv max 1920).")
+    return len(words), raw_len, plain_len
 
 
 def check_control_chars(tex: str, errors: list[str], label: str = "main.tex") -> None:
@@ -544,10 +552,16 @@ def main() -> int:
     warnings: list[str] = []
 
     tex = MAIN_TEX.read_text(encoding="utf-8")
-    wc = check_abstract_word_count(tex, errors)
+    wc, raw_len, plain_len = check_abstract_word_count(tex, errors)
     check_control_chars(tex, errors)
     check_pure_ascii_and_placeholder(errors)
     check_banned_patterns(tex, errors)
+    if re.search(r"anc/|ancillary|JCGT supplemental archive", tex, re.IGNORECASE):
+        errors.append("main.tex still references anc/, ancillary files, or 'JCGT supplemental archive'.")
+    if JCGT_TEX.exists():
+        jtxt = JCGT_TEX.read_text(encoding="utf-8", errors="replace")
+        if re.search(r"anc/|arXiv ancillary", jtxt, re.IGNORECASE):
+            errors.append("jcgt/main_jcgt.tex still references anc/ or 'arXiv ancillary'.")
     check_dangling_dataset_acronyms(tex, errors)
     check_s1_sparse_consistency(tex, errors)
     check_contracts_and_alg1(tex, errors)
@@ -585,7 +599,7 @@ def main() -> int:
     if "unbiased ground truth" in tex.lower() or "0.10559" not in tex:
         errors.append("Check reference terminology and remapped LOD bound.")
 
-    print(f"Abstract word count: {wc} / 250")
+    print(f"Abstract: {wc} / 250 words, {raw_len} raw chars, {plain_len} plain chars (limit 1800)")
     if args.canonical_json is None:
         print("Note: --canonical-json not supplied; skipped optional Table 7 JSON cross-check.")
     if warnings:

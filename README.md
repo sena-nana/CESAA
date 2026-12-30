@@ -46,7 +46,7 @@ cd jcgt && tectonic --keep-logs main_jcgt.tex
 ```bash
 python -B scripts/build_arxiv_bundle.py
 ```
-Outputs `dist/cesaa_arxiv_submission.tar.gz` (with `anc/` supplement) and `dist/cesaa_arxiv_paper_only.tar.gz`, then extracts and compiles standalone to verify zero errors and zero undefined references/citations.
+Outputs `dist/cesaa_arxiv_paper_only.tar.gz` (primary recommended upload matching the GitHub-linked manuscript) and `dist/cesaa_arxiv_submission.tar.gz` (optional bundle with `anc/` supplement), then extracts and compiles both standalone to verify zero errors and zero undefined references/citations. When submitting to arXiv, select arXiv's default **perpetual, non-exclusive license** (do **not** select CC BY, to keep rendered `M1` figures/video under Copyright Nana Sena).
 
 ### Run Pure-CPU / D3D12 / Verification Scripts
 ```bash
