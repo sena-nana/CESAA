@@ -19,13 +19,15 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import zipfile
 from pathlib import Path
 
 PAPER_DIR = Path(__file__).resolve().parent.parent
 DIST_DIR = PAPER_DIR / "dist"
 FIG_NAMES = [
     "fig_teaser_portrait.png",
-    "fig_visual_comparison.png",
+    "fig_visual_main.png",
+    "fig_visual_appendix.png",
     "fig_sparse_mask.png",
 ]
 SUPP_DIR = PAPER_DIR / "supplement"
@@ -142,6 +144,30 @@ def write_tarball(out_path: Path, bbl_bytes: bytes, include_anc: bool) -> tuple[
     return count, total_bytes
 
 
+def write_jcgt_supplement_zip(out_path: Path) -> tuple[int, int]:
+    total_bytes = 0
+    count = 0
+    with zipfile.ZipFile(out_path, mode="w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        for p in sorted(SUPP_DIR.rglob("*")):
+            if not p.is_file():
+                continue
+            if any(part in BANNED_NAMES for part in p.parts):
+                continue
+            if p.suffix.lower() in BANNED_EXTS:
+                continue
+            rel = p.relative_to(SUPP_DIR).as_posix()
+            data = p.read_bytes()
+            if p.suffix.lower() in TEXT_EXTS:
+                assert_clean_text(f"supplement/{rel}", data, check_ascii=False)
+            zi = zipfile.ZipInfo(filename=f"supplement/{rel}", date_time=(2026, 12, 30, 0, 0, 0))
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            zi.external_attr = 0o644 << 16
+            zf.writestr(zi, data)
+            total_bytes += len(data)
+            count += 1
+    return count, total_bytes
+
+
 def verify_standalone_compile(tectonic: Path, tarball: Path, verify_dir: Path) -> None:
     if verify_dir.exists():
         shutil.rmtree(verify_dir)
@@ -200,10 +226,13 @@ def main() -> int:
 
     full_tar = DIST_DIR / "cesaa_arxiv_submission.tar.gz"
     paper_tar = DIST_DIR / "cesaa_arxiv_paper_only.tar.gz"
+    jcgt_zip = DIST_DIR / "cesaa_jcgt_supplement.zip"
     n_full, b_full = write_tarball(full_tar, bbl_bytes, include_anc=True)
     n_paper, b_paper = write_tarball(paper_tar, bbl_bytes, include_anc=False)
+    n_zip, b_zip = write_jcgt_supplement_zip(jcgt_zip)
     print(f"Wrote {full_tar.name}: {n_full} files, {b_full/1048576:.2f} MiB raw, {full_tar.stat().st_size/1048576:.2f} MiB gz")
     print(f"Wrote {paper_tar.name}: {n_paper} files, {b_paper/1048576:.2f} MiB raw, {paper_tar.stat().st_size/1048576:.2f} MiB gz")
+    print(f"Wrote {jcgt_zip.name}: {n_zip} files, {b_zip/1048576:.2f} MiB raw, {jcgt_zip.stat().st_size/1048576:.2f} MiB zip")
 
     if not args.skip_verify:
         verify_standalone_compile(tectonic, paper_tar, verify_dir)

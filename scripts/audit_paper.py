@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import zipfile
 from pathlib import Path
 
 PAPER_DIR = Path(__file__).resolve().parent.parent
@@ -24,6 +25,7 @@ JCGT_TEX = JCGT_DIR / "main_jcgt.tex"
 JCGT_PDF = JCGT_DIR / "main_jcgt.pdf"
 JCGT_LOG = JCGT_DIR / "main_jcgt.log"
 ARXIV_TAR = PAPER_DIR / "dist" / "cesaa_arxiv_submission.tar.gz"
+JCGT_ZIP = PAPER_DIR / "dist" / "cesaa_jcgt_supplement.zip"
 SUPPLEMENT_DIR = PAPER_DIR / "supplement"
 SUPPLEMENT_README = SUPPLEMENT_DIR / "README.md"
 
@@ -132,7 +134,8 @@ def check_jcgt_and_arxiv_dist(errors: list[str], warnings: list[str], require_di
         "main.bbl",
         "references.bib",
         "figures/fig_teaser_portrait.png",
-        "figures/fig_visual_comparison.png",
+        "figures/fig_visual_main.png",
+        "figures/fig_visual_appendix.png",
         "figures/fig_sparse_mask.png",
     }
     total_size = 0
@@ -170,6 +173,27 @@ def check_jcgt_and_arxiv_dist(errors: list[str], warnings: list[str], require_di
         errors.append("arXiv bundle missing anc/ supplement directory.")
     if total_size > 50 * 1024 * 1024:
         errors.append(f"arXiv bundle uncompressed size {total_size/1048576:.2f} MiB exceeds 50 MiB limit.")
+
+    if not JCGT_ZIP.exists():
+        if require_dist:
+            errors.append("Missing paper/dist/cesaa_jcgt_supplement.zip (run scripts/build_arxiv_bundle.py).")
+    else:
+        with zipfile.ZipFile(JCGT_ZIP, "r") as zf:
+            znames = set(zf.namelist())
+            for req in [
+                "supplement/README.md",
+                "supplement/LICENSE",
+                "supplement/d3d12_demo/main.cpp",
+                "supplement/d3d12_demo/build.bat",
+                "supplement/results/d3d12_s5_s6_perf.csv",
+                "supplement/video/m1_temporal_shimmer_30f.mp4",
+            ]:
+                if req not in znames:
+                    errors.append(f"Missing required member in JCGT supplement zip: {req}")
+            for zn in znames:
+                zp = Path(zn)
+                if zp.suffix.lower() in banned_exts or "__pycache__" in zp.parts:
+                    errors.append(f"Forbidden file inside JCGT supplement zip: {zn}")
 
 
 def check_banned_patterns(tex: str, errors: list[str]) -> None:
@@ -456,6 +480,7 @@ def check_supplement(errors: list[str], run_supplement: bool) -> None:
         "results/linear.csv",
         "results/moments.csv",
         "results/convergence.csv",
+        "results/d3d12_s5_s6_perf.csv",
         "video/m1_temporal_shimmer_30f.mp4",
     ]
     for rel in required_files:

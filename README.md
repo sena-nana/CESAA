@@ -16,7 +16,8 @@ This repository hosts the manuscript (two-column arXiv preprint and official sin
 
 - `figures/` — High-resolution comparison figures:
   - `fig_teaser_portrait.png`: `M1` portrait teaser (midpoint Level-0 64-spp ref, `1x` Trilinear, `4x` MSAA Atlas, `4x` MSAA PS `dLOD=-1`, FXAA 3.11, `CESAA`).
-  - `fig_visual_comparison.png`: `S1`–`S6` + `M1` crops and `5x` residual error heatmaps under controlled linear MSAA resolve.
+  - `fig_visual_main.png`: `S1`, `S2`, `S6`, and `M1` high-readability crops and `5x` residual error heatmaps under controlled linear MSAA resolve.
+  - `fig_visual_appendix.png`: `S3`, `S4`, and `S5` crops and `5x` error heatmaps (Appendix A).
   - `fig_sparse_mask.png`: Conflict MRT and 1-bit hardware stencil mask visualization on `S3` and `M1`.
 - `jcgt/` — Official 2025-08-06 JCGT LaTeX template package (`jcgt.cls`, `jcgt.bst`, `ORCIDlogo.pdf`, `CC-BY-ND.png`) plus `main_jcgt.tex` and `main_jcgt.pdf`. Line 127 of `jcgt.cls` uses a minimal `\ifx\XeTeXrevision\undefined` guard so both `pdflatex` and `tectonic` compile without altering layout.
 - `scripts/` — Paper hygiene/consistency audit (`audit_paper.py`) and standalone arXiv tarball builder (`build_arxiv_bundle.py`).
@@ -59,6 +60,9 @@ python -B supplement/scripts/check_selector.py supplement/results
 
 # Native Direct3D 12 (SM 6.6) verification host (Windows 10/11 + VS 2022 + Windows SDK)
 supplement\d3d12_demo\build.bat
+
+# Optional public D3D12 S5/S6 1080p-4K GPU, 2-in-flight wall-clock, & D24S8 VRAM sweep
+$env:CESAA_PERF_STUDY = "1"; supplement\d3d12_demo\build.bat; Remove-Item Env:CESAA_PERF_STUDY
 ```
 
 ## Licensing & Excluded Assets

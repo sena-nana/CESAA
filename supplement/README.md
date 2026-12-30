@@ -15,6 +15,7 @@ This archive provides the standalone reference shaders, synthetic 2D rig scene g
   - Queries `ID3D12Device::GetResourceAllocationInfo` across `720p`–`4K` (reporting physical `DXGI_FORMAT_D24_UNORM_S8_UINT` vs Vulkan `S8_UINT` footprints).
   - Executes Pass 1 EWA+MRT -> Pass 2A Stencil Classify -> Pass 2B/2C for **both** the Primary single-pass `4x MSAA` + `FusedResolve` pipeline (`VsSparseMsaa` / `PsSparseMsaaSeedClear` / `PsSparseMsaaFusedResolve`) and the alternative `4-tap RGSS` array path across **all six procedural scenes `S1`–`S6`** (`1280x720`, midpoint Level-0 bilinear 64-spp reference—a finite quadrature, not an unbiased ground truth—with P0 compute preheat and clip-mask/blend-mode support).
   - Benchmarks **`SV_RenderTargetArrayIndex` Instancing** (`4-Pass Replay` vs. `1-Pass 4-Instance` vs. `Msaa4xSinglePass`) at `1920x1080` by partitioning `S1`'s 512 triangles into 259 or 1,554 synthetic draws (command-volume microbenchmark only, not full production rigs), reporting CPU recording times, GPU timestamp execution times (MSAA includes fused resolve; array timings end before resolve), and `MaxPixelDiff = 0` between 4-pass replay and 1-pass array instancing (excluding hardware MSAA).
+  - Supports opt-in **`CESAA_PERF_STUDY=1`** (`CESAA_PERF_OUT=<path>` optional) to run the public `S5` and `S6` `1080p`–`4K` scaling benchmark (`1x EWA-Only`, `CESAA`, full/cropped `4x MSAA PS-16x`, full `4x MSAA PS-EWA`, `2x2 SSAA`), recording resident GPU median/IQR, CPU recording time, 2-in-flight pipelined end-to-end wall-clock frame time, and physical `DXGI_FORMAT_D24_UNORM_S8_UINT` allocation sizes (`results/d3d12_s5_s6_perf.csv`).
 - `demo/`:
   - `cesaa_reference_demo.py`: Self-contained pure-CPU Python/NumPy/Pillow pipeline executing Mitchell-Netravali linear premultiplied mipmaps (`SrgbToLinear(q_rgb/255) <= q_alpha/255`), Calibrated-EWA, Conflict MRT, and sparse RGSS cleanly across **all six fixtures `S1`–`S6`**.
 - `scripts/`:
@@ -30,6 +31,7 @@ This archive provides the standalone reference shaders, synthetic 2D rig scene g
 | Algorithms 1–2 & Table 2 | `shaders/*.hlsl` + `demo/cesaa_reference_demo.py` | Direct HLSL SM 6.6 and pure-CPU NumPy reference (`S1`–`S6`). |
 | Scenes `S1`–`S6` quality + Eq. (14) + Allocation sizes + Section 4.5 study (Tables 9–10) | `d3d12_demo/` (`build.bat`) + `scripts/generate_s1_s4_scenes.py` + `results/convergence.csv`, `results/selection.csv`, `results/seams.csv` | Runs all 6 procedural scenes on D3D12 (both `Msaa4xSinglePass` + `FusedResolve` and `4-Tap RGSS`) against finite midpoint Level-0 bilinear references (64–4096 spp). With matched sample-position mask lookups, full per-sample shading beats CESAA on all six fixtures in D3D12—including `S6` by `0.86` dB at 1024 spp (`0.84` dB at 64 spp), matching the controlled Vulkan `S6` ordering (`-1.05` dB; reversing only the pre-`v14` hardware-resolved baseline); shifting only the D3D12 full-EWA mask coordinate to pixel center drops `S6` to `43.93` dB (`center_mask`). |
 | Appendix B D3D12 synthetic submission microbenchmark (`259` & `1554` draws) | `d3d12_demo/` (`scenes_s2_s5.h`) + `results/submission.csv` | Partitions `S1`'s 512 triangles into 259 or 1,554 draws with a synthetic diagonal conflict pattern (`1/19` px) at `1080p`. Compares submission patterns only (`Msaa4xSinglePass` includes fused resolve; array timings end before resolve; `MaxPixelDiff = 0` checks replay vs. instancing only, excluding hardware MSAA). |
+| Public D3D12 `S5` & `S6` `1080p`–`4K` GPU, wall-clock & `D24S8` VRAM study | `d3d12_demo/` (`CESAA_PERF_STUDY=1`) + `results/d3d12_s5_s6_perf.csv` | 36-row sweep (`40` warmup, `120` timed) on RTX 5060 measuring GPU median/IQR, CPU recording, 2-in-flight pipelined wall-clock ms/frame, and `GetResourceAllocationInfo` physical `D24S8` VRAM. |
 | Tables 3–8 & Table 11 (Appendix B Vulkan ROV/backdrop timings) on `M1` / `wgpu` HAL | Internal Rust `wgpu` harness (proprietary `M1` Live2D asset) | Main paper Vulkan HAL timings and `M1` production rig numbers derive from the RTX 5060 `wgpu` harness (`M1` textures excluded for third-party licensing). In the controlled `v14` Vulkan study (linear per-sample MSAA resolve + fresh per-frame clip-mask atlas slots), Vulkan agrees with D3D12 across all scenes: full per-sample `EWA dLOD=-1` wins every static frame (`S6` `45.00` vs. `43.95` dB; `M1` `48.62` vs. `45.38` dB, FLIP-W `2.51` vs. `3.77 ×10⁻³`), while `CESAA` matches full per-sample `16x`-Aniso `4x MSAA` across static (`45.38` vs. `45.38` dB), `2.75×` close-up (`50.66` vs. `50.71` dB), and 30-frame motion (`44.92` vs. `44.92` dB, shimmer `7.606` vs. `7.594 ×10⁻³`) at `4.91%` sparse coverage (`1.36×–1.51×` faster at 4K, `2.09×` less Aux VRAM than full-frame MSAA). A 2×2 gamma-resolve ablation confirms custom linear resolve eliminates `1.38` (`S6`) / `4.72` (`M1`) dB of Jensen darkening at `-0.057` to `+0.010` ms net GPU delta (`720p`–`4K`). `M1` `256`-spp reference checks shift scores `+0.05` to `+0.14` dB with identical rankings. |
 
 ## Quick Verification
@@ -42,6 +44,14 @@ python demo/cesaa_reference_demo.py --scenes all --width 320 --out-dir ./out_cpu
 ### 1B. Native Direct3D 12 GPU Verification Host (Windows 10/11 + Windows SDK)
 ```bat
 d3d12_demo\build.bat
+```
+
+To run the optional `S5`/`S6` `1080p`–`4K` GPU, 2-in-flight wall-clock, and physical `D24S8` VRAM sweep (matching `results/d3d12_s5_s6_perf.csv`):
+```powershell
+$env:CESAA_PERF_STUDY = "1"
+$env:CESAA_PERF_OUT = ".\out_perf\d3d12_s5_s6_perf.csv"
+.\d3d12_demo\build.bat
+Remove-Item Env:CESAA_PERF_STUDY, Env:CESAA_PERF_OUT
 ```
 
 ### 2. Generate Synthetic Scenes & Evaluate Metrics
