@@ -1,0 +1,101 @@
+{
+  "checks": "positive-LOD alpha50 defines, level-zero alpha probe, SPIR-V header, matching shader inputs and variant binaries across families",
+  "files": [
+    {
+      "path": "target\\phase-alpha-positive-sh1\\shaders\\ewa_sampling.hlsl",
+      "sha256": "88863cc4ce4fc0f0a8990c7f59af287c929db8c3e9c3ccb77dc0b343f0dc098b"
+    },
+    {
+      "path": "target\\phase-alpha-positive-sh1\\d3d12_demo\\scenes_s2_s5.h",
+      "sha256": "1306828c8f4d614bd9f47bb61bb010dc7fe99805f9b79290305df7c3d798d5b1"
+    },
+    {
+      "path": "target\\phase-alpha-positive-sh1\\d3d12_demo\\compile_vk.py",
+      "sha256": "ab9675abe82a7304ef7ff59525a684437f7df5716fe70f62563aa535723cd358"
+    },
+    {
+      "path": "target\\phase-alpha-positive-sh1\\capture\\mesh.hlsl",
+      "sha256": "43669e78a758ce0656953f33bed6f75ed6c550c65cbf89a6edf14d3ed1da2804"
+    },
+    {
+      "path": "target\\phase-alpha-positive-sh1\\capture\\spv\\PsVariant1.spv",
+      "sha256": "dd0102ea99e5328e386d538a7a5fb6ce02f6bfc4ae749ec534a94adff0555989"
+    },
+    {
+      "path": "target\\phase-alpha-positive-sh1\\capture\\spv\\PsVariant2.spv",
+      "sha256": "ae93b0b7c4376b11d3ce1a05a837ba462756279173b3091feb299305ee53037e"
+    },
+    {
+      "path": "target\\phase-alpha-positive-sh1\\capture\\spv\\PsVariant3.spv",
+      "sha256": "f8ac6370e8ff018eaeed8a19e596c9e8aed6c98e14e85f3fe4d9c1d42b415ceb"
+    },
+    {
+      "path": "target\\phase-alpha-positive-sh1\\capture\\spv\\PsVariant4.spv",
+      "sha256": "3d2e6b55ad7c057dea6409a23bf8bf4ba34cef40db003cf7cfcbfc9b36151016"
+    },
+    {
+      "path": "target\\phase-alpha-positive-b1\\shaders\\ewa_sampling.hlsl",
+      "sha256": "88863cc4ce4fc0f0a8990c7f59af287c929db8c3e9c3ccb77dc0b343f0dc098b"
+    },
+    {
+      "path": "target\\phase-alpha-positive-b1\\d3d12_demo\\scenes_s2_s5.h",
+      "sha256": "1306828c8f4d614bd9f47bb61bb010dc7fe99805f9b79290305df7c3d798d5b1"
+    },
+    {
+      "path": "target\\phase-alpha-positive-b1\\d3d12_demo\\compile_vk.py",
+      "sha256": "ab9675abe82a7304ef7ff59525a684437f7df5716fe70f62563aa535723cd358"
+    },
+    {
+      "path": "target\\phase-alpha-positive-b1\\capture\\mesh.hlsl",
+      "sha256": "43669e78a758ce0656953f33bed6f75ed6c550c65cbf89a6edf14d3ed1da2804"
+    },
+    {
+      "path": "target\\phase-alpha-positive-b1\\capture\\spv\\PsVariant1.spv",
+      "sha256": "dd0102ea99e5328e386d538a7a5fb6ce02f6bfc4ae749ec534a94adff0555989"
+    },
+    {
+      "path": "target\\phase-alpha-positive-b1\\capture\\spv\\PsVariant2.spv",
+      "sha256": "ae93b0b7c4376b11d3ce1a05a837ba462756279173b3091feb299305ee53037e"
+    },
+    {
+      "path": "target\\phase-alpha-positive-b1\\capture\\spv\\PsVariant3.spv",
+      "sha256": "f8ac6370e8ff018eaeed8a19e596c9e8aed6c98e14e85f3fe4d9c1d42b415ceb"
+    },
+    {
+      "path": "target\\phase-alpha-positive-b1\\capture\\spv\\PsVariant4.spv",
+      "sha256": "3d2e6b55ad7c057dea6409a23bf8bf4ba34cef40db003cf7cfcbfc9b36151016"
+    },
+    {
+      "path": "target\\phase-alpha-positive-mark1\\shaders\\ewa_sampling.hlsl",
+      "sha256": "88863cc4ce4fc0f0a8990c7f59af287c929db8c3e9c3ccb77dc0b343f0dc098b"
+    },
+    {
+      "path": "target\\phase-alpha-positive-mark1\\d3d12_demo\\scenes_s2_s5.h",
+      "sha256": "1306828c8f4d614bd9f47bb61bb010dc7fe99805f9b79290305df7c3d798d5b1"
+    },
+    {
+      "path": "target\\phase-alpha-positive-mark1\\d3d12_demo\\compile_vk.py",
+      "sha256": "ab9675abe82a7304ef7ff59525a684437f7df5716fe70f62563aa535723cd358"
+    },
+    {
+      "path": "target\\phase-alpha-positive-mark1\\capture\\mesh.hlsl",
+      "sha256": "43669e78a758ce0656953f33bed6f75ed6c550c65cbf89a6edf14d3ed1da2804"
+    },
+    {
+      "path": "target\\phase-alpha-positive-mark1\\capture\\spv\\PsVariant1.spv",
+      "sha256": "dd0102ea99e5328e386d538a7a5fb6ce02f6bfc4ae749ec534a94adff0555989"
+    },
+    {
+      "path": "target\\phase-alpha-positive-mark1\\capture\\spv\\PsVariant2.spv",
+      "sha256": "ae93b0b7c4376b11d3ce1a05a837ba462756279173b3091feb299305ee53037e"
+    },
+    {
+      "path": "target\\phase-alpha-positive-mark1\\capture\\spv\\PsVariant3.spv",
+      "sha256": "f8ac6370e8ff018eaeed8a19e596c9e8aed6c98e14e85f3fe4d9c1d42b415ceb"
+    },
+    {
+      "path": "target\\phase-alpha-positive-mark1\\capture\\spv\\PsVariant4.spv",
+      "sha256": "3d2e6b55ad7c057dea6409a23bf8bf4ba34cef40db003cf7cfcbfc9b36151016"
+    }
+  ]
+}

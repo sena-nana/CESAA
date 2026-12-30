@@ -1,0 +1,1194 @@
+{
+  "warmup": 50,
+  "samples": 200,
+  "blocks": 2,
+  "source": "target\\phase-alpha-positive-mark1",
+  "work": "target\\phase-alpha-isolated6",
+  "shader_sha256": "88863cc4ce4fc0f0a8990c7f59af287c929db8c3e9c3ccb77dc0b343f0dc098b",
+  "runs": [
+    {
+      "run": "D3D12_sh_0_0_baseline",
+      "api": "D3D12",
+      "group": "sh",
+      "block": 0,
+      "position": 0,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "D3D12_sh_0_1_compact",
+      "api": "D3D12",
+      "group": "sh",
+      "block": 0,
+      "position": 1,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "D3D12_sh_0_2_compact",
+      "api": "D3D12",
+      "group": "sh",
+      "block": 0,
+      "position": 2,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "D3D12_sh_0_3_baseline",
+      "api": "D3D12",
+      "group": "sh",
+      "block": 0,
+      "position": 3,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "D3D12_sh_1_0_compact",
+      "api": "D3D12",
+      "group": "sh",
+      "block": 1,
+      "position": 0,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "D3D12_sh_1_1_baseline",
+      "api": "D3D12",
+      "group": "sh",
+      "block": 1,
+      "position": 1,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "D3D12_sh_1_2_baseline",
+      "api": "D3D12",
+      "group": "sh",
+      "block": 1,
+      "position": 2,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "D3D12_sh_1_3_compact",
+      "api": "D3D12",
+      "group": "sh",
+      "block": 1,
+      "position": 3,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "D3D12_b_0_0_baseline",
+      "api": "D3D12",
+      "group": "b",
+      "block": 0,
+      "position": 0,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "D3D12_b_0_1_compact",
+      "api": "D3D12",
+      "group": "b",
+      "block": 0,
+      "position": 1,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "D3D12_b_0_2_compact",
+      "api": "D3D12",
+      "group": "b",
+      "block": 0,
+      "position": 2,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "D3D12_b_0_3_baseline",
+      "api": "D3D12",
+      "group": "b",
+      "block": 0,
+      "position": 3,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "D3D12_b_1_0_compact",
+      "api": "D3D12",
+      "group": "b",
+      "block": 1,
+      "position": 0,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "D3D12_b_1_1_baseline",
+      "api": "D3D12",
+      "group": "b",
+      "block": 1,
+      "position": 1,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "D3D12_b_1_2_baseline",
+      "api": "D3D12",
+      "group": "b",
+      "block": 1,
+      "position": 2,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "D3D12_b_1_3_compact",
+      "api": "D3D12",
+      "group": "b",
+      "block": 1,
+      "position": 3,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "D3D12_mark_0_0_baseline",
+      "api": "D3D12",
+      "group": "mark",
+      "block": 0,
+      "position": 0,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "D3D12_mark_0_1_compact",
+      "api": "D3D12",
+      "group": "mark",
+      "block": 0,
+      "position": 1,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "D3D12_mark_0_2_compact",
+      "api": "D3D12",
+      "group": "mark",
+      "block": 0,
+      "position": 2,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "D3D12_mark_0_3_baseline",
+      "api": "D3D12",
+      "group": "mark",
+      "block": 0,
+      "position": 3,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "D3D12_mark_1_0_compact",
+      "api": "D3D12",
+      "group": "mark",
+      "block": 1,
+      "position": 0,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "D3D12_mark_1_1_baseline",
+      "api": "D3D12",
+      "group": "mark",
+      "block": 1,
+      "position": 1,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "D3D12_mark_1_2_baseline",
+      "api": "D3D12",
+      "group": "mark",
+      "block": 1,
+      "position": 2,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "D3D12_mark_1_3_compact",
+      "api": "D3D12",
+      "group": "mark",
+      "block": 1,
+      "position": 3,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\dx.exe",
+        "target\\phase-alpha-isolated6\\shaders"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "Vulkan_sh_0_0_baseline",
+      "api": "Vulkan",
+      "group": "sh",
+      "block": 0,
+      "position": 0,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_sh_0_0_baseline"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "Vulkan_sh_0_1_compact",
+      "api": "Vulkan",
+      "group": "sh",
+      "block": 0,
+      "position": 1,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_sh_0_1_compact"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "Vulkan_sh_0_2_compact",
+      "api": "Vulkan",
+      "group": "sh",
+      "block": 0,
+      "position": 2,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_sh_0_2_compact"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "Vulkan_sh_0_3_baseline",
+      "api": "Vulkan",
+      "group": "sh",
+      "block": 0,
+      "position": 3,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_sh_0_3_baseline"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "Vulkan_sh_1_0_compact",
+      "api": "Vulkan",
+      "group": "sh",
+      "block": 1,
+      "position": 0,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_sh_1_0_compact"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "Vulkan_sh_1_1_baseline",
+      "api": "Vulkan",
+      "group": "sh",
+      "block": 1,
+      "position": 1,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_sh_1_1_baseline"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "Vulkan_sh_1_2_baseline",
+      "api": "Vulkan",
+      "group": "sh",
+      "block": 1,
+      "position": 2,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_sh_1_2_baseline"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "Vulkan_sh_1_3_compact",
+      "api": "Vulkan",
+      "group": "sh",
+      "block": 1,
+      "position": 3,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_sh_1_3_compact"
+      ],
+      "scenes": [
+        "H1",
+        "H2",
+        "H3_f0",
+        "H3_f1",
+        "H3_f2",
+        "H3_f3",
+        "H3_f4",
+        "H3_f5",
+        "H3_f6",
+        "H3_f7",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ]
+    },
+    {
+      "run": "Vulkan_b_0_0_baseline",
+      "api": "Vulkan",
+      "group": "b",
+      "block": 0,
+      "position": 0,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_b_0_0_baseline"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "Vulkan_b_0_1_compact",
+      "api": "Vulkan",
+      "group": "b",
+      "block": 0,
+      "position": 1,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_b_0_1_compact"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "Vulkan_b_0_2_compact",
+      "api": "Vulkan",
+      "group": "b",
+      "block": 0,
+      "position": 2,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_b_0_2_compact"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "Vulkan_b_0_3_baseline",
+      "api": "Vulkan",
+      "group": "b",
+      "block": 0,
+      "position": 3,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_b_0_3_baseline"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "Vulkan_b_1_0_compact",
+      "api": "Vulkan",
+      "group": "b",
+      "block": 1,
+      "position": 0,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_b_1_0_compact"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "Vulkan_b_1_1_baseline",
+      "api": "Vulkan",
+      "group": "b",
+      "block": 1,
+      "position": 1,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_b_1_1_baseline"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "Vulkan_b_1_2_baseline",
+      "api": "Vulkan",
+      "group": "b",
+      "block": 1,
+      "position": 2,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_b_1_2_baseline"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "Vulkan_b_1_3_compact",
+      "api": "Vulkan",
+      "group": "b",
+      "block": 1,
+      "position": 3,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_b_1_3_compact"
+      ],
+      "scenes": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7"
+      ]
+    },
+    {
+      "run": "Vulkan_mark_0_0_baseline",
+      "api": "Vulkan",
+      "group": "mark",
+      "block": 0,
+      "position": 0,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_mark_0_0_baseline"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "Vulkan_mark_0_1_compact",
+      "api": "Vulkan",
+      "group": "mark",
+      "block": 0,
+      "position": 1,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_mark_0_1_compact"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "Vulkan_mark_0_2_compact",
+      "api": "Vulkan",
+      "group": "mark",
+      "block": 0,
+      "position": 2,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_mark_0_2_compact"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "Vulkan_mark_0_3_baseline",
+      "api": "Vulkan",
+      "group": "mark",
+      "block": 0,
+      "position": 3,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_mark_0_3_baseline"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "Vulkan_mark_1_0_compact",
+      "api": "Vulkan",
+      "group": "mark",
+      "block": 1,
+      "position": 0,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_mark_1_0_compact"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "Vulkan_mark_1_1_baseline",
+      "api": "Vulkan",
+      "group": "mark",
+      "block": 1,
+      "position": 1,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_mark_1_1_baseline"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "Vulkan_mark_1_2_baseline",
+      "api": "Vulkan",
+      "group": "mark",
+      "block": 1,
+      "position": 2,
+      "method": 0,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_mark_1_2_baseline"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "run": "Vulkan_mark_1_3_compact",
+      "api": "Vulkan",
+      "group": "mark",
+      "block": 1,
+      "position": 3,
+      "method": 2,
+      "command": [
+        "target\\phase-alpha-isolated6\\vk.exe",
+        "target\\phase-alpha-isolated6\\Vulkan_mark_1_3_compact"
+      ],
+      "scenes": [
+        "M0",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    }
+  ]
+}

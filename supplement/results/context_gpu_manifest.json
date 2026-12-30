@@ -1,0 +1,32 @@
+{
+  "status": "exploratory_quality_only",
+  "gpu_timing_isolated": false,
+  "reason": "Concurrent Python GPU training process PID 39272 observed. It was left running.",
+  "training_scenes": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+  ],
+  "gpu_scenes": [
+    "M0",
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M5",
+    "M6",
+    "M7"
+  ],
+  "runs": 1,
+  "sha256": {
+    "paper/supplement/shaders/context_gain.hlsl": "4752423463dab535c4c999db30cc550320e68ee347d11398e0767e1b8e5a67b6",
+    "paper/supplement/shaders/tile_selection.hlsl": "b46803d5f40ea28d3c63906b286702e82838f0c3f2c6547a89f568d2b9e38de3",
+    "paper/supplement/d3d12_demo/scenes_s2_s5.h": "cf88b849c9236df91b16f05e5e47fc98d72367c5976bfb692bee40bde2838d18",
+    "paper/supplement/d3d12_demo/compile_vk.py": "2af4dbcde1163b4e7c0a5152d92ce1c66e184ef60a674b03e395b220dd55c66c",
+    "paper/supplement/d3d12_demo/vk_study.cpp": "82c317fe48eb344665cb7639bcb20e637edceb12bc1db8958a86e09d19b1f92e",
+    "target/cesaa-r8-corrected-offline/context_tree.json": "dd8a4fb84654f3e062e3aa76766da9d8a3973575c405c6701fef5c7a6f79c9bf"
+  }
+}

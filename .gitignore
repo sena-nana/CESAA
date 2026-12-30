@@ -1,0 +1,43 @@
+# Live2D / proprietary character assets & PSD sources
+*.psd
+*.psb
+*.moc3
+*.cmo3
+*.can3
+*.cmp3
+*.model3.json
+*.physics3.json
+*.cdi3.json
+*.exp3.json
+*.motion3.json
+*.dll
+
+# Raw GPU frame dumps & scratch captures
+*.f16
+*.rgb
+*.u8
+*.raw
+
+# LaTeX build intermediates & logs
+*.log
+*.aux
+*.blg
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.toc
+
+# Bundled upload archives & build outputs
+dist/
+__pycache__/
+*.pyc
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+.DS_Store
+Thumbs.db

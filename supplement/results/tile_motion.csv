@@ -1,0 +1,15 @@
+scene,method,residual_step
+S6_f1,baseline,8.10880604
+S6_f1,tile,7.91648929
+S6_f2,baseline,8.07631275
+S6_f2,tile,7.93877677
+S6_f3,baseline,8.03103024
+S6_f3,tile,7.847201
+S6_f4,baseline,7.99986282
+S6_f4,tile,7.84451021
+S6_f5,baseline,8.07355334
+S6_f5,tile,7.93861554
+S6_f6,baseline,8.08426257
+S6_f6,tile,7.95706333
+S6_f7,baseline,8.1514152
+S6_f7,tile,7.95563975

@@ -1,0 +1,1266 @@
+\documentclass{jcgt}
+
+\setciteauthor{Nana Sena}
+\setcitetitle{CESAA: Calibrated-EWA and Sparse Anti-Aliasing for Layered Deformable 2D Mesh Rendering}
+\setheadtitle{CESAA: EWA and Sparse Anti-Aliasing for Layered 2D Rigs}
+
+% Mark submissions with the date of submission using the following line:
+\submitted{\today}
+
+% Once an article is accepted, switch to the following lines and comment \submitted above:
+% \accepted{yyyy-mm-dd}{yyyy-mm-dd}{yyyy-mm-dd}{Editor Name}{volume}{issue}{1}{24}{yyyy}
+% \seturl{https://jcgt.org/published/vol/issue/num/}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.84]{inconsolata}
+\usepackage{microtype}
+\emergencystretch=2.0em
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\def\UrlBreaks{\do\/\do-\do.\do_\do?\do&\do=}
+\hyphenation{Fused-Resolve}
+
+\newtheorem{proposition}{Proposition}
+
+\definecolor{passOneCol}{HTML}{DCE8F5}
+\definecolor{passTwoCol}{HTML}{F9E4D4}
+\definecolor{bufCol}{HTML}{E9EDF2}
+\definecolor{decCol}{HTML}{E5F3E8}
+
+\begin{document}
+
+\title{CESAA: Calibrated-EWA and Sparse Anti-Aliasing\\for Layered Deformable 2D Mesh Rendering}
+
+\author{Nana Sena~\href{https://orcid.org/0009-0004-0003-9607}{\includegraphics[width=8pt]{ORCIDlogo}}\\Independent Researcher%
+% \\ \href{mailto:author@example.com}{author@example.com}
+}
+
+\teaser{
+  \makebox[\textwidth][c]{\includegraphics[width=1.22\textwidth]{../figures/fig_teaser_portrait.png}}
+  \caption{\textbf{CESAA on a multi-layer production deformable 2D character rig (\textbf{M1}, $335$ meshes, $48{,}694$ triangles, three $4096{\times}4096$ atlases, $1280{\times}720$ \texttt{RGBA16F}).} Columns compare the midpoint $64$-spp reference, $1\times$ Trilinear, $4\times$ MSAA (Atlas), $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $16\times$ Aniso, linear per-sample resolve), FXAA~3.11, and \textbf{CESAA (Ours)} ($45.38$\,dB PSNR-W, $21.53{\times}10^{-3}$ Edge-RMSE, $3.77{\times}10^{-3}$ LDR-FLIP, $4.91\%$ sparse stencil coverage---closely matching full per-sample $16\times$-Aniso MSAA at $45.38$\,dB / $21.53{\times}10^{-3}$). Rows show the upper portrait crop (red ROI box on reference), its nearest-neighbor inset across eye/lash contours, and the $5\times$-amplified Inferno residual error map.}
+  \label{fig:teaser}
+}
+
+\maketitle
+% \thispagestyle{firstpagestyle}
+
+\begin{abstract}
+\small
+Layered deformable 2D animation combines polygon silhouettes, painted contours, and translucent clip masks over minified texture atlases. We present CESAA, a stateless, single-frame hybrid renderer targeting high-resolution ($1440$p--$4$K) layered 2D rigs under tight memory budgets. Pass~1 filters texture interiors at pixel rate via an elliptical filter guided by a continuity-bounded fractional-LOD variance proxy, proving exact level-jump bounds ($<0.06015$ raw, $<0.10559$ remapped mips) at its isotropic switch. An $8$-bit Conflict MRT accumulates edge evidence and clears occluded history behind smooth opaque fills, driving a hardware stencil for one cropped $4\times$ MSAA sample-rate replay with linear-decoding \textit{FusedResolve}. Across six public Direct3D~12 fixtures ($1024$-spp reference), sparse replay improves over Pass~1 and beats equal-budget random selection, while full per-sample shading leads on every fixture. Under matched linear-resolve Vulkan evaluation on a $335$-mesh production character rig (RTX~5060; $64$/$256$\,spp, PSNR, Edge-RMSE, official LDR-FLIP), CESAA ($4.91\%$ sparse coverage) gains $+7.49$\,dB / $-43.5\%$ FLIP over Atlas MSAA and matches full per-sample $16\times$-Aniso $4\times$ MSAA across static ($45.38$ vs.\ $45.38$\,dB), $2.75\times$ zoom ($50.66$ vs.\ $50.71$\,dB), and $30$-frame motion ($44.92$ vs.\ $44.92$\,dB; shimmer $7.606$ vs.\ $7.594{\times}10^{-3}$), running in $0.156$--$0.977$\,ms ($720$p--$4$K, $1.36\times$--$1.56\times$ faster than cropped/full per-sample $16\times$ MSAA at $4$K) with $2.09\times$ less auxiliary VRAM than full-frame MSAA. Full per-sample EWA $4\times$ MSAA establishes the upper quality tier ($48.62$\,dB, FLIP $2.51{\times}10^{-3}$) at $\sim 2\times$ $4$K GPU cost, and a controlled $2{\times}2$ ablation shows linear per-sample resolve prevents $1.3$--$4.7$\,dB of Jensen darkening on gamma-blended rigs at near-zero net GPU cost.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Deformable 2D skeletal and lattice-warped mesh rigs power real-time digital puppetry, interactive avatars, stylized illustration viewers, and sprite-mesh engines. Unlike opaque 3D PBR scenes resolved against hardware depth buffers, layered deformable 2D rigs draw hundreds of painter-ordered triangle meshes bound to smooth control lattices over high-resolution ($2$K--$4$K) texture atlases (Fig.~\ref{fig:teaser}). This workload exposes three simultaneous aliasing hazards:
+\begin{enumerate}
+  \item \textbf{Dual spatial-frequency regimes.} Thin high-contrast ink strokes, eyelashes, and metallic trim coexist with smooth cel-shaded fills and severely minified or sheared clothing patterns.
+  \item \textbf{Texture-interior cutouts and clipped hierarchies.} Visual silhouettes rarely align with triangle borders; contours frequently reside inside quads via soft-alpha texture boundaries and nested clip masks, layered with extended-range HDR catchlights and non-linear blends (Screen and Multiply).
+  \item \textbf{Zero-latency non-rigid motion.} Subpixel breathing, eye saccades, and physics-driven cloth/hair sway magnify flicker on thin ink lines and anisotropic textures, while live streaming cannot tolerate multi-frame temporal lag or ghosting.
+\end{enumerate}
+
+Standard anti-aliasing schemes address these hazards only piecemeal. Hardware MSAA~\cite{Akeley1993RealityEngine} evaluates coverage strictly on polygon triangle edges unless expensive global per-sample fragment shading is enabled, leaving interior painted ink contours and alpha-cutout edges un-refined. Screen-space morphological filters---MLAA~\cite{Reshetov2009MLAA}, FXAA~\cite{Lottes2011FXAA}, SMAA~\cite{Jimenez2012SMAA}, CMAA2~\cite{Strugar2018CMAA2}, and anime-tailored post-process MLAA~\cite{Cesaratto2024AnimeMLAA}---operate post-compositing on $1\times$ buffers, where they smear $1$-px artistic strokes or clip highlights unless decoupled from linear alpha. TAA~\cite{Yang2020TAASurvey} requires reliable per-pixel velocity vectors rarely available across deforming layered overlays. Full-screen supersampling ($2{\times}2$ [$4$-spp] or $4{\times}4$ [$16$-spp] SSAA) reduces spatial aliasing but multiplies shading load and memory footprint quadratically: at $4$K, $4{\times}4$ SSAA ($16$-spp) consumes $1012.50$\,MiB of auxiliary color memory beyond the $1\times$ output buffer ($15360\times 8640$ \texttt{RGBA16F}, plus $489.91$\,MiB for its $4\times$ clip-mask atlas, totaling $1.47$\,GiB vs.\ $5.654$\,ms execution on our $8$\,GiB RTX~5060).
+
+We present \textbf{CESAA} (\emph{Calibrated-EWA and Sparse Anti-Aliasing}), a stateless, single-frame hybrid pipeline (Fig.~\ref{fig:pipeline}) tailored to minified layered deformable 2D character rigs rendered at high resolutions ($1440$p--$4$K), where full-screen supersampling or uncropped per-sample MSAA strains frame-time or VRAM budgets. When scenes are dominated by unminified $1{:}1$ cutouts, high-curvature clip masks, or dense full-viewport detail with little smooth interior, unconditional per-sample $4\times$ MSAA or $2{\times}2$ SSAA remains preferable; CESAA targets the complementary regime of sparse silhouettes and fine interior linework over broad smooth cel fills:
+\begin{itemize}
+  \item \textbf{Continuity-bounded EWA pre-filtering (Pass~1).} Mesh layers render at $1\times$ resolution using linear premultiplied mipmaps (Mitchell--Netravali $B{=}1/3, C{=}1/3$~\cite{Mitchell1988Reconstruction} vs.\ Box/Gaussian) sampled with a programmable dual-pair elliptical kernel guided by a unit-texel box variance proxy ($v_{\text{box}} = 1/12$) and cubic fractional-LOD remapping $g(f)$. This proxy bounds isotropic/anisotropic mip discontinuities to $<0.06015$ raw and $<0.10559$ remapped levels at the default switch and reuses texture-space UV plans across paired surface maps.
+  \item \textbf{Occlusion-aware Conflict MRT and reset.} Pass~1 emits a compact $8$-bit RGBA Conflict MRT whose alpha channel atomically resets prior edge history via blend factors $(1,\, 1{-}A_{\text{src}})$ behind smooth opaque foreground fills, while smooth translucent veils leave underlying conflict edges visible to Pass~2.
+  \item \textbf{Unified single-pass cropped $4\times$ MSAA \& FusedResolve (Pass~2).} After stencil classification ($s{\in}\{0,1\}$, covering $0.64\%$--$21.69\%$ of viewport pixels), production Pass~2 unifies HDR \texttt{RGBA16F}, SDR \texttt{UNORM}, nested offscreen targets, interleaved overlays, custom materials, and scissored per-sample backdrop copies ($\le 8$) into a \emph{single cropped $4\times$ MSAA draw replay} over the $64$\,px-aligned bounds $\mathcal{A}$ ($\max(W_c,H_c)\le 8192$\,px) using sample-rate interpolation (\texttt{@interpolate(perspective, sample)}), $8\times$ HW anisotropy ($\Delta\text{LOD}{=}{-}1$), and guarded $1\times$ bilinear clip-mask atlas lookup---fusing HDR resolve via sentinel $\alpha{=}{-}1$ (\textit{FusedResolve}, $s_0.a < -0.5$) with per-sample linear decoding or resolving SDR via multisampled \texttt{Stencil8} lookup, while degrading cleanly to Pass~1 \texttt{EwaOnly} past copy/chain limits (Appendix~\ref{app:alt_4tap} documents an optional $4$-tap RGSS array / ROV interlock / D3D12-instanced architecture).
+  \item \textbf{Controlled Pareto evaluation across Vulkan and D3D12.} We isolate pre-filtering, classification, shading, temporal stability, perceptual LDR-FLIP~\cite{Andersson2020FLIP}, and memory scaling across six procedural fixtures (\textbf{S1}--\textbf{S6}) and one production character rig (\textbf{M1}). Matched Vulkan and Direct3D~12 studies test reference convergence ($256$\,spp on \textbf{M1}; $1024$--$4096$\,spp on \textbf{S1}--\textbf{S6}), boundary gradients, equal-budget pixel selection, and a controlled $2{\times}2$ resolve ablation on gamma-blended rigs---achieving full cross-API ranking agreement across all seven scenes.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \makebox[\textwidth][c]{\resizebox{1.22\textwidth}{!}{%
+  \begin{tikzpicture}[
+    node distance=0.38cm and 0.30cm,
+    box/.style={draw=black!75, rounded corners=3pt, align=center, font=\scriptsize, minimum height=0.82cm, inner sep=3.0pt},
+    pass1/.style={box, fill=passOneCol},
+    pass2/.style={box, fill=passTwoCol},
+    buf/.style={box, fill=bufCol, dashed},
+    dec/.style={draw=black!75, diamond, aspect=2.15, fill=decCol, align=center, font=\scriptsize, inner sep=1.2pt},
+    arr/.style={-{Stealth[length=2.0mm]}, semithick, draw=black!80}
+  ]
+    % Row 0 (main pipeline): Pass 1 -> Conflict MRT -> {Cropped / Full Classify} -> {Array / Full Accum} -> Resolve
+    \node[pass1, text width=2.45cm] (p1) {\textbf{Pass 1: Base EWA Draw}\\Linear premul.\ mipmaps; Proxy EWA; Color + Conflict MRT};
+    \node[buf, right=0.38cm of p1, text width=1.85cm] (cbuf) {\textbf{Conflict MRT}\\$R$: overlap count\\$G$: $\alpha$/mask edge\\$B$: luma curv.\\$A$: occluder reset};
+    \node[pass2, right=3.05cm of cbuf, yshift=1.22cm, text width=2.35cm] (cls_c) {\textbf{Cropped Classify}\\Writes $W_c{\times}H_c$ $4\times$ Stencil ($s{=}1$)};
+    \node[pass2, right=0.32cm of cls_c, text width=2.45cm] (crop) {\textbf{Single-Pass $4\times$ MSAA}\\$W_c{\times}H_c$ HDR $\alpha{=}{-}1$ / SDR seed; offscreen + copy ($\le 8$)};
+    \node[pass2, right=3.05cm of cbuf, yshift=-1.22cm, text width=2.35cm] (cls_f) {\textbf{Optional 4-Tap / ROV (App.~\ref{app:alt_4tap})}\\$1\times$ Stencil via memory selector};
+    \node[pass2, right=0.32cm of cls_f, text width=2.45cm] (full) {\textbf{4-Tap RGSS / ROV Variant}\\$4$-layer array (D3D12 inst.) or $4$-pass \texttt{RGBA8} ROV};
+    \coordinate (midright) at ($(crop.east)!0.5!(full.east)$);
+    \node[pass2, right=0.45cm of midright, text width=2.25cm] (res) {\textbf{Fused / Stencil Resolve}\\HDR \textit{Fused\-Resolve}\\($s_0.a{\ge}{-}0.5$) or SDR\\\texttt{Stencil8} / 4-tap};
+
+    % Upper tier (memory-model selection well clear of Pass 1/Pass 2 boxes)
+    \node[buf, above=0.95cm of p1, text width=2.15cm] (abounds) {\textbf{CPU Bounds $\mathcal{A}$}\\Tile-aligned $W_c{\times}H_c$};
+    \node[dec, above=0.88cm of cbuf] (cost) {Single-Pass\\Eligible?};
+
+    \draw[arr] (p1) -- (cbuf);
+    \draw[arr] (abounds) -- (cost);
+    \coordinate (csplit) at ($(cbuf.east)+(0.50,0)$);
+    \coordinate (copt) at ($(cbuf.east)+(0.95,0)$);
+    \coordinate (copt_top) at ($(copt |- cls_c.west)+(0,0.22)$);
+    \draw[arr] (cost.east) -| (copt_top) -- node[midway, above=1.5pt, font=\scriptsize, align=center] {Primary\\MSAA4x} ($(cls_c.west)+(0,0.22)$);
+    \draw[arr] (copt_top) |- ($(cls_f.west)+(0,-0.22)$) node[pos=0.28, right=3pt, font=\scriptsize, fill=white, inner sep=1pt, align=left] {Alt.\ 4-tap\\/ ROV};
+    \draw[arr] (cbuf.east) -- (csplit) |- ($(cls_c.west)+(0,-0.22)$);
+    \draw[arr] (csplit) |- ($(cls_f.west)+(0,0.22)$);
+    \draw[arr] (cls_c) -- (crop);
+    \draw[arr] (cls_f) -- (full);
+    \draw[arr] (crop.east) -- ++(0.22,0) |- ($(res.west)+(0,0.18)$);
+    \draw[arr] (full.east) -- ++(0.22,0) |- ($(res.west)-(0,0.18)$);
+    \draw[arr] (p1.south) -- ++(0,-1.72) -| node[pos=0.28, below, font=\scriptsize] {smooth interior ($s{=}0$) untouched via Pass~1 EWA color} (res.south);
+  \end{tikzpicture}%
+  }}
+  \caption{Architecture of the CESAA pipeline. Pass~1 renders all deformable layers at $1\times$ resolution with continuity-bounded fractional-LOD EWA while outputting a 4-channel Conflict MRT. Strictly from CPU-known active bounds $\mathcal{A}$, production Pass~2 selects unified single-pass cropped \textsc{Msaa4xSinglePass} ($\max(W_c,H_c)\le 8192$\,px, covering HDR \texttt{RGBA16F}, SDR \texttt{UNORM}, offscreens, and scissored per-sample backdrop copies), while Appendix~\ref{app:alt_4tap} details the optional $4$-tap RGSS array / ROV interlock / D3D12-instanced variant.}
+  \label{fig:pipeline}
+\end{figure}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Anisotropic, Footprint, and EWA Texture Filtering.}
+\citet{Greene1986EWA} and \citet{Heckbert1989Thesis} introduced the Elliptical Weighted Average (EWA) filter, mapping a circular screen-space Gaussian reconstruction filter through the local inverse Jacobian onto texture space. Specialized hardware designs such as Texram~\cite{Schilling1996Texram} and Feline~\cite{McCormack1999Feline} approximated elliptical footprints via anisotropic line probing, while GPU shader approaches~\cite{Mavridis2011EWA}, ray-cone LOD formulations~\cite{AkenineMoller2021RayCones}, and projected NDF filtering~\cite{Tokuyoshi2021SpecularAA} refine texture or specular footprints on programmable hardware. CESAA uses an explicit continuity-bounded fractional-LOD variance proxy shared by the isotropic and anisotropic paths and folds symmetric Gaussian tap pairs into hardware bilinear fetches.
+
+\paragraph{Pre-Filtered Mipmaps and Alpha Compositing.}
+Linear-space mipmapping is required for energy-conserving texture minification, while Porter--Duff premultiplied alpha~\cite{Porter1984Compositing} eliminates dark border fringes at translucent cutouts. Sharpening negative-lobe filters such as Mitchell--Netravali ($B{=}1/3, C{=}1/3$)~\cite{Mitchell1988Reconstruction} retain fine lineart contrast better than box or wide Gaussian pyramids (complementing recent GPU Laplacian pyramid blending~\cite{Wronski2025Laplacian}), as verified on $4096{\times}4096$ character atlases in Section~\ref{sec:ablations}. We enforce an encode-time 1-ULP linear-decoded invariant ($\operatorname{SrgbToLinear}(q_{\text{rgb}}/255) \le q_\alpha/255$, i.e., $c_{\text{dec}} \le \alpha_{\text{dec}}$) on quantized premultiplied pyramids and handle extended-range emissive color separately from alpha coverage clipping.
+
+\paragraph{Post-Process, Hybrid, and Sparse Anti-Aliasing.}
+Morphological post-filters (MLAA~\cite{Reshetov2009MLAA}, FXAA~\cite{Lottes2011FXAA}, SMAA~\cite{Jimenez2012SMAA}, CMAA2~\cite{Strugar2018CMAA2}, and cel-animation morphological anti-aliasing~\cite{Cesaratto2024AnimeMLAA}) smooth $1\times$ edges, yet cannot recover subpixel minification or linear HDR highlights masked inside $1$-bit silhouettes. Alpha-to-Coverage (A2C) converts fragment opacity into binary MSAA subpixel masks for order-independent 3D foliage cutouts, making it ill-suited to painter-ordered 2D illustration layers where soft translucent gradients and overlapping semi-transparent fringes introduce stochastic dithering noise and non-monotonic compositing errors under finite $4$-bit coverage masks. Deferred geometry hybrids such as SRAA~\cite{Chajdas2011SRAA} and AGAA~\cite{Crassin2015AGAA} rely on 3D MSAA visibility buffers over opaque surfaces, whereas layered 2D rigs contain extensive interior texture contours invisible to polygon-edge MSAA. TAA~\cite{Yang2020TAASurvey} causes ghosting trails under rapid non-linear deformations. CESAA performs deterministic single-frame sparse supersampling (unified single-pass cropped $4\times$ MSAA, with an optional $4$-tap RGSS array variant) strictly within conflict neighborhoods.
+
+\paragraph{Synchronized Non-Linear Compositing.}
+Non-linear blend modes (Multiply, Screen) violate fixed-function blend associativity and require synchronized backdrop access via Rasterizer-Ordered Views (ROV)~\cite{Salvi2014MLAB} or scissored backdrop copies. We empirically measure both paths inside Pass~2 under Vulkan (\texttt{VK\_EXT\_fragment\_shader\_interlock}, Appendix~\ref{app:alt_4tap}).
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Color Space and Premultiplied Invariants}
+\label{sec:color}
+
+To maintain perceptual linearity across extended-range HDR highlights (e.g., additive glow and specular eye catchlights) without clipping negative or $>1$ values, we apply the odd extended linear-to-sRGB transfer function $\mathcal{L}(x) = \operatorname{sign}(x)\,\mathcal{L}_+(|x|)$ using the IEC~61966-2-1 piece $\mathcal{L}_+(u) = 12.92\,u$ for $u \le 0.0031308$ and $1.055\,u^{1/2.4} - 0.055$ for $u > 0.0031308$ (with inverse $\operatorname{SrgbToLinear}(v) = v/12.92$ for $0\le v \le 0.04045$ and $((v+0.055)/1.055)^{2.4}$ for $v>0.04045$, extended by odd symmetry). Every color sample decomposes premultiplied RGB $\mathbf{c} = (r,g,b)$ and coverage $\alpha \in [0, 1]$ into \emph{coverage-bound} and \emph{additive excess} terms:
+\begin{equation}
+  \mathbf{c}_{\text{cov}} = \operatorname{clamp}(\mathbf{c}, -\alpha, \alpha), \qquad
+  \mathbf{c}_{\text{add}} = \mathbf{c} - \mathbf{c}_{\text{cov}},
+  \label{eq:premul_split}
+\end{equation}
+used during extended-range gamut/transfer conversion and premultiplied clamping so normalized lookups avoid clamping additive excess, whereas clip-mask attenuation uniformly scales both premultiplied color and coverage by mask factor $m \in [0, 1]$---$(\tilde{\mathbf{c}}, \tilde{\alpha}) = (m\,\mathbf{c},\, m\,\alpha)$---avoiding $0/0$ singularities at pure additive layers ($\alpha{=}0$) and preventing HDR glow from bleeding outside $m{=}0$ clip regions. During offline 8-bit premultiplied mipmap generation (supporting Box, Gaussian, and Mitchell--Netravali $B{=}1/3, C{=}1/3$~\cite{Mitchell1988Reconstruction} kernels), filtered linear color channels are first clamped in floating point to $[0, \alpha]$ to remove negative-lobe ringing overshoot, after which we decrement each positive encoded $q_c$ one code at a time until $\operatorname{SrgbToLinear}(q_c/255)\leq q_\alpha/255$. The loop terminates since zero always satisfies the test. For $c=\alpha=0.0019$, rounding gives $(q_c,q_\alpha)=(6,0)$ and six decrements are necessary. This constraint applies to the encoded coverage texture under the stated decoder. Additive terms are composited separately.
+
+For contrast and curvature analysis across both LDR and HDR peaks, we define a piecewise perceptual luminance curve from linear luminance $y = 0.2126 r + 0.7152 g + 0.0722 b$:
+\begin{equation}
+  P(y) =
+  \begin{cases}
+    0, & y \le 0,\\
+    \sqrt{y}, & 0 < y \le 1,\\
+    1 + \dfrac{y - 1}{2y}, & y > 1,
+  \end{cases}
+  \label{eq:hdr_luma}
+\end{equation}
+which is $C^1$ but not $C^2$ across $y{=}1$ on $(0, \infty)$ ($\lim_{y \to 1^-} P'(y) = \tfrac{1}{2} = \lim_{y \to 1^+} P'(y)$) while softly mapping unbounded HDR highlights into $[1, 1.5)$. Because $\lim_{y \to 0^+}\allowbreak P'(y) =\allowbreak +\infty$, both passes guard against dark-region noise amplification: Pass~1 evaluates $\|\nabla P(y)\|_1 \ge \tau_L = 0.14$ only on active fragments ($\alpha > 10^{-4}$), and Pass~2 rejects curvature tests via linear difference threshold $\max_{\mathbf{n}\in\mathcal{N}_4(\mathbf{p})}\allowbreak |y(\mathbf{n}) - y(\mathbf{p})| <\allowbreak \tau_{\Delta y} = 0.0049$.
+
+\subsection{Continuity-Bounded Real-Time EWA Filtering}
+\label{sec:ewa}
+
+Hardware anisotropic texture samplers employ vendor-specific heuristics tailored to 3D perspective depth and decouple footprint decisions across separate color and clip-mask textures. CESAA computes a deterministic EWA sampling plan once per fragment and applies it identically to both color and paired clip-mask lookups.
+
+Given screen-space UV derivatives scaled by texture dimensions $(W_{\text{tex}}, H_{\text{tex}})$ ($\Delta\text{LOD}{=}0$ in Pass~1), $\mathbf{j}_x = 2^{\Delta\text{LOD}}(W_{\text{tex}}\partial_x u,\allowbreak\, H_{\text{tex}}\partial_x v)^\top$ and $\mathbf{j}_y = 2^{\Delta\text{LOD}}(W_{\text{tex}}\partial_y u,\allowbreak\, H_{\text{tex}}\partial_y v)^\top$, the screen-to-texel Jacobian $\mathbf{J} = [\mathbf{j}_x\;\mathbf{j}_y]$ defines the symmetric texture-space metric tensor $\mathbf{M} = \mathbf{J}\mathbf{J}^\top = \bigl(\begin{smallmatrix}a & b \\ b & c\end{smallmatrix}\bigr)$ with entries
+\begin{equation}
+  a = j_{x,u}^2 + j_{y,u}^2,\; b = j_{x,u} j_{x,v} + j_{y,u} j_{y,v},\; c = j_{x,v}^2 + j_{y,v}^2.
+\end{equation}
+Two exact algebraic guards skip multi-tap filtering on magnification and near-isotropic regions:
+\begin{enumerate}
+  \item \textbf{No-minification fast path.} Both singular values satisfy $\sqrt{\mu_{\max}} \le 1$ iff $\mathbf{I} - \mathbf{M} \succeq 0$, checked directly via $a \le 1$, $c \le 1$, and $(1-a)(1-c) \ge b^2$, reducing sampling to a single hardware bilinear lookup at level~$0$.
+  \item \textbf{Isotropic fast path.} Letting $D = \sqrt{(a-c)^2 + 4b^2}$ denote eigenvalue spread and $\mu_{\text{iso}} = \tfrac{1}{2}(a+c)$, raw squared scales are $\mu_{\max} = \mu_{\text{iso}} + \tfrac{1}{2}D$ and $\mu_{\min} = \max(\mu_{\text{iso}} - \tfrac{1}{2}D,\, 0)$. When $(a-c)^2 + 4b^2 \le \tau_{\text{iso}} (a+c)^2$, filtering collapses to a single hardware trilinear lookup sharing the identical fractional-LOD variance proxy below using $\mu_{\min} \gets \mu_{\text{iso}}$.
+\end{enumerate}
+
+\paragraph{Fractional-LOD variance proxy.}
+Rather than assuming exact physical variance matching across arbitrary mip kernels and sampling phases, we formulate a continuity-bounded scale proxy for selecting fractional mip levels (whose deviation from linear CPU second moments is quantified in Section~\ref{sec:study}). A unit-width box has per-axis variance $v_{\rm box}=\int_{-1/2}^{1/2}t^2\,dt=1/12$, whereas linear interpolation of two point samples at phase $t$ has variance $t(1-t)$ with phase average $1/6$; mip construction, phase, tap folding, and clipping all affect the actual filter response. Modeling adjacent mip levels as having coincident means and proxy variances in ratio $4{:}1$ in base-level texel units---with minor reconstruction parameter $\sigma_r^2$ ($r_{\text{eff}}^2 = \sigma_r^2 + v_{\text{box}}$) and softness schedule $\sigma_s(s_{\min}) = \operatorname{mix}(0.265,\, 0.295,\, \operatorname{smoothstep}(1.0,\, 3.0,\, s_{\min}))$ driven by minor scale $s_{\min} = \sqrt{\mu_{\min}}$, yielding softness-scaled axis variances $(\lambda_{\max}, \lambda_{\min}) = \sigma_s(s_{\min})^2 (\mu_{\max}, \mu_{\min})$---assigns level $\ell$ a modeled proxy variance $4^\ell v_{\text{box}}$. Blending linearly between $\ell_0 = \lfloor \ell \rfloor$ and $\ell_0 + 1$ with fraction $f = \ell - \ell_0 \in [0, 1]$ gives proxy variance
+\begin{equation}
+  \operatorname{Var}_{\text{tri}}(f) = \bigl[(1-f) + 4f\bigr]\, 4^{\ell_0} v_{\text{box}} = (1 + 3f)\, 4^{\ell_0} v_{\text{box}}.
+\end{equation}
+Away from both LOD clamps, matching the continuous scale $(\lambda_{\min} + \sigma_r^2)/r_{\text{eff}}^2 = 4^{\ell_0 + f}$ defines the trilinear proxy variance in level-$\ell_0$ units
+\begin{equation}
+  v_{\text{target}}(f) = \bigl(1 + 3 g(f)\bigr)\, v_{\text{box}}, \qquad g(f) = \frac{4^f - 1}{3},
+\end{equation}
+The implementation uses an endpoint-constrained cubic. For $a_1=\ln(4)/3$, $a_2=(\ln4)^2/6$ and $a_3=1-a_1-a_2$, the polynomial matches the first two derivatives at zero and both endpoint values before rounding. Its rounded version is
+\begin{equation}
+  g(f) \approx p(f)= f\bigl(0.4621 + f(0.3203 + 0.2176 f)\bigr),
+  \label{eq:poly_g}
+\end{equation}
+with $p(0)=0$, $p(1)=1$. Sampling $1{,}000{,}001$ uniformly spaced fractions gives a peak absolute error of $0.0090870$ mip levels near $f=0.763665$. We use $p$ for $g$ in Algorithm~\ref{alg:ewa}.
+
+\begin{proposition}[LOD jumps at the isotropic switch]
+For the default parameters of Table~\ref{tab:params}, the two one-sided values of the raw level $\ell$ differ by less than $0.06015$ mips. After applying the rounded cubic, the difference is less than $0.10559$ mips. These bounds apply to the requested coordinates in real arithmetic.
+\end{proposition}
+\begin{proof}
+Write $x=\mu_{\rm iso}>0$, $r=\sigma_r^2=0.1225$, $q=1-\sqrt{\tau_{\rm iso}}=0.92$. At the threshold $D=2x\sqrt{\tau_{\rm iso}}$, so the minor arguments are $x$ and $qx$. Put $F(x)=x\sigma_s(\sqrt{x})^2+r$. This is increasing. We show $H(x)=F(x)/x$ decreases. With $t=\sqrt{x}$,
+\[
+ t^4 H'(x)=t^3\sigma_s(t)\sigma_s'(t)-r.
+\]
+Outside $1<t<3$ the derivative of the softness is zero. Inside, $\sigma_s'(t)=0.0225(t-1)(3-t)$, so
+\[
+\begin{aligned}
+t^3\sigma_s(t)\sigma_s'(t)
+&\le 0.295(0.0225)\,2\max_{1\le t\le3}t^3(3-t)\\
+&=0.295(0.0225)\,2(9/4)^3(3/4)\\
+&<0.11341<r.
+\end{aligned}
+\]
+Thus $1\le F(x)/F(qx)\le1/q$. The common normalization cancels and clamping is nonexpansive. Hence
+\[
+ |\Delta\ell|\le\tfrac12\log_2(1/q)=0.0601471\ldots
+\]
+The map $h(z)=\lfloor z\rfloor+p(z-\lfloor z\rfloor)$ is continuous across integer joins and has derivative bounded by $p'(1)=1.7555$ between joins. Splitting at each join gives the global Lipschitz bound $|\Delta h|\le1.7555|\Delta\ell|<0.10559$.
+\end{proof}
+For example, at $x=149.966485$ with $\ell_{\max}\ge3$, the raw jump is $0.05956$ and the remapped jump is $0.10116$. The result does not bound color error, other switches or modified softness schedules.
+
+\paragraph{Residual model.} We use the following empirical major-axis variance parameter in level-$\ell$ units, with $\lambda_{\min,\max}=\sigma_s(\sqrt{\mu_{\min}})^2\mu_{\min,\max}$.
+
+\begin{equation}
+  v_{\text{res}} = \frac{\max\!\bigl(\lambda_{\max} - \max(\lambda_{\min},\, v_{\text{box}}),\; 0\bigr)}{4^\ell},
+  \label{eq:vres}
+\end{equation}
+Here $\ell$ denotes the clamped raw LOD of Algorithm~\ref{alg:ewa}. This subtracts a floored minor parameter. The actual trilinear second moment is phase dependent. We set $\sigma_{1\rm D}=\min(\sqrt{v_{\rm res}},\sigma_{\max,1\rm D})$.
+\paragraph{Tap activation at the switch.}
+For the anisotropic limit, $\lambda_{\max}/\lambda_{\min}=1.08/0.92=27/23$. Without upper mip saturation, $4^\ell\ge(\lambda_{\min}+r)/(r+v_{\rm box})$, hence
+\[
+ v_{\rm res}\le\frac{4\lambda_{\min}}{23\,4^\ell}
+ \le \frac4{23}(r+v_{\rm box})<0.03580<\tau_v.
+\]
+Thus neither side activates extra taps locally. Upper saturation can invalidate the first inequality on $4^\ell$, so the tap claim excludes that case.
+
+Rather than sampling discrete individual texels along $\hat{\mathbf{e}}_{\max}$, when $v_{\text{res}} > \tau_v$ CESAA defines the unnormalized Gaussian kernel $G(x; \sigma) = \exp(-x^2 / (2\sigma^2))$ and folds pairs of symmetric 1D weights $w_1 = G(1; \sigma_{1\text{D}})$ and $w_2 = G(2; \sigma_{1\text{D}})$ at integer offsets $\pm 1, \pm 2$ along the linear $2^\ell$-scaled texel step $\mathbf{s}_{\text{uv}} = 2^\ell \hat{\mathbf{e}}_{\max} / (W_{\text{tex}}, H_{\text{tex}})$ into a single hardware lookup at fractional offset
+\begin{equation}
+  d_{12} = 1 + \frac{w_2}{w_1 + w_2}, \qquad w_{12} = w_1 + w_2,
+\end{equation}
+plus an optional outer $\pm 3$ weight $w_3 = G(3; \sigma_{1\text{D}})$ when $\sigma_{1\text{D}} > \tau_{3\text{tap}}$, normalized as $\mathbf{I}_{\text{EWA}} = (\mathbf{I}_0 + w_{12}(\mathbf{I}_{+12}+\mathbf{I}_{-12}) + w_3(\mathbf{I}_{+3}+\mathbf{I}_{-3})) / (1 + 2w_{12} + 2w_3)$. Weight folding at offset $d_{12}$ is exact for axis-aligned texel-centered integer-mip offsets and serves as an efficient low-overhead hardware approximation for oblique eigenvectors $\hat{\mathbf{e}}_{\max}$ across fractional trilinear LODs $\ell_{\text{eff}}$. We use the following engineering choices. $\sigma_r = 0.35$ sets the reconstruction scale under $v_{\text{box}} = 1/12$, $\sigma_s \in [0.265, 0.295]$ tapers minor-axis softness across minification $s_{\min} \in [1, 3]$ without ringing, $\tau_v = 0.04$ avoids extra fetches once residual anisotropy tails are negligible ($\sigma_{1\text{D}} \le 0.2 \implies G(1; 0.2) = e^{-12.5} < 4{\times}10^{-6}$), and $\tau_{3\text{tap}} = 0.75$ activates the outer $\pm 3$ pair only when $G(3; 0.75) = e^{-8} \approx 3.35{\times}10^{-4}$ approaches $8$-bit significance ($\sim 0.09$\,LSB). Covering up to a $7$-texel major diameter requires $3$--$5$ hardware lookups clamped inside safe UV-island bounds $\mathcal{B} = [u_{\min}, v_{\min}, u_{\max}, v_{\max}]$ at each offset coordinate $\mathbf{u}_{\text{tap}} = \mathbf{u} \pm d \cdot \mathbf{s}_{\text{uv}}$ ($d \in \{d_{12}, 3\}$) via $\operatorname{clamp}(\mathbf{u}_{\text{tap}}, \min(\mathbf{u},\mathcal{B}_{xy}), \max(\mathbf{u},\mathcal{B}_{zw}))$ (taking $\min/\max$ with base $\mathbf{u}$ preserves safe island extrapolation if a perturbed sub-texel triangle edge strays slightly outside $\mathcal{B}$). Because production assets pack hundreds of irregular meshes into shared texture atlases, each draw batch uploads its padded safe atlas-island rectangle $\mathcal{B}$ in a single $4$-float uniform slot assuming transparent mip-safe gutters around each packed island; if tight unpadded bounds are supplied instead, $\mathcal{B}$ must be inset inward dynamically by $0.5 \cdot 2^{\lceil\ell_{\text{eff}}\rceil} / (W_{\text{tex}}, H_{\text{tex}})$ before clamping so bilinear kernels at level $\ell_{\text{eff}} > 0$ do not straddle neighbor islands. Whenever a material attaches a paired texture-space alpha map sharing the mesh's identical UV Jacobian $\mathbf{J}$, the exact EWA coordinate plan is reused verbatim (distinguished from Section~\ref{sec:rgss}'s $1{\times}$ screen-space clip-mask atlas $(W_m, H_m)$, which is indexed in viewport coordinates without texture-space EWA folding; Algorithm~\ref{alg:ewa}):
+\begin{equation}
+  \begin{aligned}
+    \text{EWA\_Plan}(\mathbf{u}, \mathbf{J}) \;\longmapsto\;
+    \bigl\{&\text{Sample}(I_{\text{color}}, \text{Plan}), \\
+           &\text{Sample}(I_{\text{alpha}}, \text{Plan})\bigr\}.
+  \end{aligned}
+  \label{eq:ewa_reuse}
+\end{equation}
+
+\begin{algorithm}[t]
+\caption{Dual-Pair EWA Evaluation with Fractional-LOD Proxy}
+\label{alg:ewa}
+\footnotesize
+\begin{algorithmic}[1]
+\Require UV $\mathbf{u}$, derivatives $(\partial_x\mathbf{u}, \partial_y\mathbf{u})$, $\Delta\text{LOD}$, dims $(W_{\text{tex}}, H_{\text{tex}})$, thresholds $(\tau_{\text{iso}}, \tau_v, \tau_{3\text{tap}})$, model params $(\sigma_r, v_{\text{box}}, \sigma_s, \sigma_{\max,1\text{D}})$, anchor $r_{\text{eff}}{=}\sqrt{\sigma_r^2 + v_{\text{box}}}$, mip warp $g(f)$ (Eq.~\eqref{eq:poly_g}), bounds $\mathcal{B}$, $\ell_{\max}$, helper $\operatorname{SafeBounds}(\mathbf{u}, \mathcal{B}, \ell)$ returning $[\min(\mathbf{u},\mathcal{B}'_{xy}), \max(\mathbf{u},\mathcal{B}'_{zw})]$ (insetting unpadded $\mathcal{B}$ inward by $0.5{\cdot}2^{\lceil\ell\rceil}/(W_{\text{tex}},H_{\text{tex}})$ with $\min\le\max$)
+\State Form scaled vectors $\mathbf{j}_x, \mathbf{j}_y$ and tensor $\mathbf{M} = \mathbf{J}\mathbf{J}^\top = \begin{pmatrix} a & b \\ b & c \end{pmatrix}$
+\If{$a \le 1$ \textbf{and} $c \le 1$ \textbf{and} $(1{-}a)(1{-}c) \ge b^2$}
+  \State $\mathcal{B}_{\text{safe}} \gets \operatorname{SafeBounds}(\mathbf{u}, \mathcal{B}, 0)$
+  \State \Return $\operatorname{SampleBilinear}(\operatorname{clamp}(\mathbf{u}, \mathcal{B}_{\text{safe}}),\, 0)$
+\EndIf
+\State $\mu_{\text{iso}} \gets \tfrac{1}{2}(a+c)$
+\If{$(a{-}c)^2 + 4b^2 \le \tau_{\text{iso}}(a{+}c)^2$}
+  \State $\lambda_{\text{iso}} \gets \sigma_s(\sqrt{\mu_{\text{iso}}})^2 \mu_{\text{iso}}$
+  \State $\ell \gets \operatorname{clamp}\!\bigl(\tfrac{1}{2}\log_2\max\!\bigl(\frac{\lambda_{\text{iso}}+\sigma_r^2}{r_{\text{eff}}^2}, 1\bigr),\, 0,\, \ell_{\max}\bigr)$
+  \State $\ell_{\text{eff}} \gets \min(\lfloor\ell\rfloor + g(\ell - \lfloor\ell\rfloor),\, \ell_{\max})$
+  \State $\mathcal{B}_{\text{safe}} \gets \operatorname{SafeBounds}(\mathbf{u}, \mathcal{B}, \ell_{\text{eff}})$
+  \State \Return $\operatorname{SampleTrilinear}(\operatorname{clamp}(\mathbf{u}, \mathcal{B}_{\text{safe}}),\, \ell_{\text{eff}})$
+\EndIf
+\State Compute $\mu_{\max}, \mu_{\min}$ ($s_{\min} \gets \sqrt{\mu_{\min}}$), division-free unit major $\hat{\mathbf{e}}_{\max}$ (via $\mathbf{v}{=}(\mu_{\max}{-}c,\, b)$ if $a{\ge}c$ else $(b,\, \mu_{\max}{-}a)$, normalized with axis fallback when $\|\mathbf{v}\|_2{\le}10^{-10}$, cf.\ \texttt{ewa\_sampling.hlsl}), and $\lambda_{\min,\max} \gets \sigma_s(s_{\min})^2 \mu_{\min,\max}$
+\State $\ell \gets \operatorname{clamp}\!\bigl(\tfrac{1}{2}\log_2\max\!\bigl(\frac{\lambda_{\min}+\sigma_r^2}{r_{\text{eff}}^2}, 1\bigr), 0, \ell_{\max}\bigr)$
+\State $\ell_0 \gets \lfloor \ell \rfloor$, $f \gets \ell - \ell_0$, $\ell_{\text{eff}} \gets \min(\ell_0 + g(f),\, \ell_{\max})$
+\State $v_{\text{res}} \gets \max\!\bigl(\lambda_{\max} - \max(\lambda_{\min}, v_{\text{box}}),\; 0\bigr) / 4^\ell$
+\If{$v_{\text{res}} \le \tau_v$}
+  \State $\mathcal{B}_{\text{safe}} \gets \operatorname{SafeBounds}(\mathbf{u}, \mathcal{B}, \ell_{\text{eff}})$
+  \State \Return $\operatorname{SampleTrilinear}(\operatorname{clamp}(\mathbf{u}, \mathcal{B}_{\text{safe}}),\, \ell_{\text{eff}})$
+\EndIf
+\State $\sigma_{1\text{D}} \gets \min(\sqrt{v_{\text{res}}},\, \sigma_{\max,1\text{D}})$; compute $d_{12}, w_{12}$ via $G(x;\sigma){=}\exp(-x^2/(2\sigma^2))$ and step $\mathbf{s}_{\text{uv}} \gets 2^\ell \hat{\mathbf{e}}_{\max} / (W_{\text{tex}}, H_{\text{tex}})$
+\State $\mathcal{B}_{\text{safe}} \gets \operatorname{SafeBounds}(\mathbf{u}, \mathcal{B}, \ell_{\text{eff}})$; taps $\mathbf{u}_{\text{tap}} = \operatorname{clamp}(\mathbf{u} \pm d\cdot \mathbf{s}_{\text{uv}}, \mathcal{B}_{\text{safe}})$ at $\ell_{\text{eff}}$
+\If{$\sigma_{1\text{D}} > \tau_{3\text{tap}}$}
+  \State $w_3 \gets G(3; \sigma_{1\text{D}})$; sample $\mathbf{I}_0, \mathbf{I}_{\pm 12}, \mathbf{I}_{\pm 3}$
+\Else
+  \State $w_3 \gets 0$; sample $\mathbf{I}_0, \mathbf{I}_{\pm 12}$
+\EndIf
+\State \Return $(\mathbf{I}_0 + w_{12}(\mathbf{I}_{+12}+\mathbf{I}_{-12}) + w_3(\mathbf{I}_{+3}+\mathbf{I}_{-3}))/(1+2w_{12}+2w_3)$ (reused for paired map \eqref{eq:ewa_reuse})
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Occlusion-Aware Conflict MRT and Classification}
+\label{sec:conflict}
+
+Supersampling edges occluded behind opaque foreground layers or smooth interior regions wastes fill rate. Pass~1 therefore outputs an $8$-bit 4-channel normalized Conflict MRT (\texttt{R8G8B8A8\_UNORM}, $4$\,B/px; \texttt{VK\_FORMAT\_R8G8B8A8\_UNORM} / \texttt{DXGI\_FORMAT\_R8G8B8A8\_UNORM}; evaluating all quad gradients unconditionally \emph{before} discarding empty fragments $\alpha \le 10^{-4}$ so $2{\times}2$ helper lanes remain well-defined) alongside its primary linear color buffer using \emph{one unified fixed-function blend state across all draw calls} (Porter--Duff source-over premultiplied factors: \texttt{src=ONE}, \texttt{dst=ONE\_MINUS\_SRC\_ALPHA}, \texttt{op=ADD} on both RGB and Alpha, i.e., \texttt{VK\_BLEND\_FACTOR\_ONE} / \texttt{D3D12\_BLEND\_ONE} and \texttt{VK\_BLEND\_FACTOR\_ONE\_MINUS\_SRC\_ALPHA} / \texttt{D3D12\_BLEND\_INV\_SRC\_ALPHA}; Table~\ref{tab:conflict_mrt}; all thresholds consolidated in Table~\ref{tab:params}). Under this single ROP configuration ($\mathbf{K}_{\text{out}} = \mathbf{K}_{\text{src}} + (1 - K_{\text{src},A})\mathbf{K}_{\text{dst}}$), fragment behavior partitions cleanly into four exhaustive classes governed by $K_{\text{src},A} \in \{0, 1\}$ with zero pipeline-state changes. From effective fragment alpha $\alpha$, unmasked alpha $\alpha_u$, clip-mask ratio $m = \alpha/\alpha_u \in [0, 1]$ (for clipped fragments with $\alpha_u>10^{-5}$, otherwise set $m=1$), and hardware screen-space finite-difference $L_1$ gradients $\|\nabla x\|_1 = |\partial_x x| + |\partial_y x|$ on $\alpha$ and perceptual luminance $P(y)$ (Eq.~\eqref{eq:hdr_luma}):
+\begin{itemize}
+  \item \textbf{Conflict edges.} Fragments with alpha or clip-mask transitions ($\|\nabla \alpha\|_1 \ge \tau_\alpha$ or $m \in (\epsilon_{\text{mask}}, 1{-}\epsilon_{\text{mask}})$) or strong perceptual luma transitions ($\|\nabla P(y)\|_1 \ge \tau_L$) emit $(1/16, e_\alpha, e_L, 0)$ with $e_\alpha = 1/16$ iff $\|\nabla \alpha\|_1 \ge \tau_\alpha \lor m \in (\epsilon_{\text{mask}}, 1{-}\epsilon_{\text{mask}})$ and $e_L = 1/16$ iff $\|\nabla P(y)\|_1 \ge \tau_L$. Since $K_{\text{src},A} = 0$ leaves $(1 - K_{\text{src},A}) = 1$, fixed-function blending simplifies identically to $(1, 1)$ addition on $(R,G,B)$ (counting overlaps up to $16$ layers) while preserving $A$.
+  \item \textbf{Intermediate hysteresis band.} Fragments outside the preceding conflict class falling between the smooth and strong thresholds ($\tau_{\text{smooth}} \le \|\nabla\alpha\|_1 < \tau_\alpha$ or $\tau_{L,\text{smooth}} \le \|\nabla P(y)\|_1 < \tau_L$, with no mask edge or opaque reset) emit $(1/16, 0, 0, 0)$: an isolated single moderate gradient defers to Pass~2 halo/curvature checks ($K_R = 1/16 < 1.5/16$), whereas two or more overlapping moderate-gradient layers accumulate $K_R \ge 2/16 > 1.5/16$ and trigger supersampling.
+  \item \textbf{Smooth translucent or non-occluding layers.} Smooth fragments without strong or intermediate gradients ($\|\nabla \alpha\|_1 < \tau_{\text{smooth}}$, $\|\nabla P(y)\|_1 < \tau_{L,\text{smooth}}$, no mask edge) that are either semi-transparent ($\alpha < \alpha_{\text{opaque}}$) or drawn with non-occluding \texttt{Additive}/\texttt{Multiply}/\texttt{Screen} blends (regardless of $\alpha$) emit $(0,0,0,0)$, evaluating $0 + (1{-}0)\mathbf{K}_{\text{dst}} = \mathbf{K}_{\text{dst}}$ and preserving underlying conflict energy.
+  \item \textbf{Smooth opaque occluders.} Smooth fragments with $\alpha \ge \alpha_{\text{opaque}}$ under occluding \texttt{Normal} blending emit $(0,0,0,1)$, multiplying prior $(R,G,B)$ history by $(1{-}1){=}0$ to \emph{atomically clear} occluded edges underneath in fixed-function ROPs (Fig.~\ref{fig:sparse_mask}b). Together, these four classes form an exact partition of the fragment domain after discard. In particular, with $E$ the strong test, $S$ the smooth test and $O$ the Normal opacity test, the classes are $E$, $\neg E\land\neg S$, $S\land\neg O$, and $S\land O$. The history reset is exact in the MRT but approximate for visibility. At $\alpha=0.995$, an underlying channel of 10 still contributes 0.05 to the color. Only the conflict evidence is cleared.
+\end{itemize}
+
+\begin{table}[t]
+  \centering
+  \caption{Conflict MRT channel semantics (\texttt{R8G8B8A8\_UNORM}) and blend effects.}
+  \label{tab:conflict_mrt}
+  \scriptsize
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabular}{@{}llp{5.50cm}@{}}
+    \toprule
+    \textbf{Fragment Class} & \textbf{Output $(R, G, B, A)$} & \textbf{Effect on History} \\
+    \midrule
+    Conflict edge & $(1/16, e_\alpha, e_L, 0)$ & Increment count \& flags \\
+    Intermediate band & $(1/16, 0, 0, 0)$ & Count overlap; trigger at $\ge 2$ \\
+    Smooth translucent & $(0, 0, 0, 0)$ & Preserve underlying edges \\
+    Smooth opaque & $(0, 0, 0, 1)$ & Multiply $(R,G,B)$ by $(1{-}A){=}0$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Complete algorithmic hyperparameters for CESAA.}
+  \label{tab:params}
+  \scriptsize
+  \setlength{\tabcolsep}{1.6pt}
+    \begin{tabular}{@{}llp{5.60cm}@{}}
+    \toprule
+    \textbf{Symbol} & \textbf{Default} & \textbf{Role / Stage} \\
+    \midrule
+    $\tau_{\text{iso}},\; \sigma_r,\; v_{\text{box}}$ & $0.0064,\; 0.35,\; 1/12$ & Isotropic guard, minor radius \& var.\ proxy \\
+    $\sigma_s(s_{\min})$ & $\operatorname{mix}(0.265,0.295,\text{ss})$ & Softness ($\text{ss}=\text{smoothstep}(1,3,\sqrt{\mu_{\min}})$) \\
+    $\tau_v, \sigma_{\max,1\text{D}}, \tau_{3\text{tap}}$ & $0.04,\; 2.0,\; 0.75$ & 1D fold trigger, clamp \& 3-tap \\
+    $\tau_\alpha,\; \tau_L$ & $0.08,\; 0.14$ & Conflict MRT $L_1$ $\alpha$ / $P(y)$ edge \\
+    $\tau_{\text{smooth}}, \tau_{L,\text{smooth}}$ & $0.025,\; 0.045$ & Smooth interior / hysteresis lower bound \\
+    $\alpha_{\text{opaque}},\; \epsilon_{\text{mask}}$ & $0.995,\; 0.005$ & Opaque reset \& mask band \\
+    $\tau_{\text{halo}},\; \tau_{\Delta y},\; \tau_\kappa$ & $0.15,\; 0.0049,\; 0.14$ & $\Delta\alpha$ halo, luma gate \& curvature \\
+    $B_{\text{tile}},\; D_{\max},\; r_m$ & $64$\,px,\; $8192$ ($16$K/$32$K)$^*$,\; $[0,0.5]$ & Crop tile, MSAA4x (4-tap) cap \& mask rad. \\
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}\raggedright\scriptsize $^*$Bounds cap $D_{\max}{=}8192$\,px applies to primary \textsc{Msaa4xSinglePass}; Appendix~\ref{app:alt_4tap}'s optional $4$-tap RGSS array scales to device 2D limits ($16$K/$32$K).
+\end{table}
+
+\paragraph{Stencil classification.}
+From CPU-known active viewport bounds $\mathcal{A}$, production CESAA allocates the $64$\,px-aligned cropped $W_c{\times}H_c$ $4\times$ MSAA target directly ($\max(W_c,H_c)\le 8192$\,px; see Appendix~\ref{app:alt_4tap} for the optional $4$-tap RGSS memory selector). Across Pass~1 and classification, hardware screen-space derivatives ($\partial_x, \partial_y$) use standard $2{\times}2$ pixel-quad finite differences (\texttt{dpdx}/\texttt{dpdy} in WGSL, \texttt{ddx}/\texttt{ddy} in HLSL) evaluated unconditionally before alpha discard; fine-quad derivatives (\texttt{dpdxFine}/\texttt{ddx\_fine}) act as a direct swap when strict quad isolation is preferred. A classifier over the cropped target footprint inspects the Conflict MRT and Pass~1 color buffer to populate the hardware $1$-bit stencil mask $s \in \{0, 1\}$ (Algorithm~\ref{alg:sparse_rgss}): (1) direct conflict hits ($K_R \ge 1.5/16 \lor K_G \ge 0.5/16 \lor (K_R \ge 0.5/16 \land K_B \ge 0.5/16)$), (2) 4-connected boundaries between $\text{opaque}(\mathbf{p}) \equiv (K_A(\mathbf{p}) \ge 0.5)$ and empty $\text{bg}(\mathbf{p}) \equiv (K_R(\mathbf{p}) < 0.5/16 \land \neg\text{opaque}(\mathbf{p}))$, or 4-neighbor Pass~1 alpha steps $|\alpha(\mathbf{p}) - \alpha(\mathbf{n})| \ge \tau_{\text{halo}}$ (skipped inside strictly opaque interiors $\text{opaque}(\mathbf{p}) \land \forall\mathbf{n},\,\text{opaque}(\mathbf{n})$), and (3) non-empty/opaque fragments passing linear difference reject $\max_{\mathbf{n} \in \mathcal{N}_4(\mathbf{p})} |y(\mathbf{n}) - y(\mathbf{p})| \ge \tau_{\Delta y} = 0.0049$ whose axis-maximum 1D second difference---writing $P(\mathbf{p}) \equiv P(y(\mathbf{p}))$ and letting $\mathbf{p}_{\pm}^x, \mathbf{p}_{\pm}^y \in \mathcal{N}_4(\mathbf{p})$ denote viewport-clamped horizontal and vertical neighbors---spikes:
+\begin{equation}
+  \begin{aligned}
+    \kappa(\mathbf{p}) = \max\Bigl(&\bigl|P(\mathbf{p}_{+}^x) + P(\mathbf{p}_{-}^x) - 2P(\mathbf{p})\bigr|,\\
+                                   &\bigl|P(\mathbf{p}_{+}^y) + P(\mathbf{p}_{-}^y) - 2P(\mathbf{p})\bigr|\Bigr) \ge \tau_\kappa.
+  \end{aligned}
+  \label{eq:curvature}
+\end{equation}
+Unflagged pixels ($s{=}0$) keep Pass~1 EWA values untouched. During Pass~2 sparse supersampling over $s{=}1$, subpixel samples fetch the shared Mitchell mipmap pyramid via a single hardware $8\times$ anisotropic lookup at $\Delta\text{LOD}=-1$ evaluated in one pass at hardware $4\times$ MSAA sample positions (\texttt{@interpolate(perspective, sample)}), avoiding $4{\times}$ multi-tap software EWA shading while retaining crisp thin strokes.
+
+\begin{algorithm}[tp]
+\caption{Classification \& Unified Sparse Pass~2 (Primary \textsc{Msaa4xSinglePass})}
+\label{alg:sparse_rgss}
+\footnotesize
+\begin{algorithmic}[1]
+\Require Conflict MRT $\mathbf{K}$, Pass~1 color $\mathbf{I}_1$, active bounds $\mathcal{A}$, target capability ($\mathcal{N}_4(\mathbf{p})$ clamped to viewport $[0,W{-}1]{\times}[0,H{-}1]$)
+\State Check \textsc{Msaa4xSinglePass} eligibility ($\max(W_c,H_c){\le}8192$\,px, non-ROV copies ${\le}8$, chains ${\le}1$); otherwise keep Pass~1 \texttt{EwaOnly} (Appendix~\ref{app:alt_4tap} for $4$-tap/ROV)
+\ForAll{pixels $\mathbf{p}$ in the cropped $W_c{\times}H_c$ classify region}
+  \State $\text{oq}(\mathbf{p}) \gets (K_A(\mathbf{p}) \ge 0.5)$; $\text{bg}(\mathbf{p}) \gets (K_R(\mathbf{p}) < 0.5/16 \land \neg\text{oq}(\mathbf{p}))$
+  \If{$K_R(\mathbf{p}) \ge \tfrac{1.5}{16} \lor K_G(\mathbf{p}) \ge \tfrac{0.5}{16} \lor (K_R(\mathbf{p}) \ge \tfrac{0.5}{16} \land K_B(\mathbf{p}) \ge \tfrac{0.5}{16})$}
+    \State $s(\mathbf{p}) \gets 1$; \textbf{continue}
+  \EndIf
+  \If{$\exists\,\mathbf{n}\in\mathcal{N}_4(\mathbf{p}): (\text{oq}(\mathbf{p})\land\text{bg}(\mathbf{n})) \lor (\text{bg}(\mathbf{p})\land\text{oq}(\mathbf{n}))$}
+    \State $s(\mathbf{p}) \gets 1$; \textbf{continue}
+  \EndIf
+  \If{$\neg(\text{oq}(\mathbf{p}) \land \forall\mathbf{n}\in\mathcal{N}_4(\mathbf{p}),\text{oq}(\mathbf{n})) \land \max_{\mathbf{n}}|\alpha(\mathbf{p}){-}\alpha(\mathbf{n})| \ge \tau_{\text{halo}}$}
+    \State $s(\mathbf{p}) \gets 1$; \textbf{continue}
+  \EndIf
+  \If{$K_R(\mathbf{p}) < 0.5/16 \land \neg\text{oq}(\mathbf{p})$}
+    \State Discard fragment ($s(\mathbf{p}) \gets 0$); \textbf{continue}
+  \EndIf
+  \If{$\max_{\mathbf{n}\in\mathcal{N}_4(\mathbf{p})} |y(\mathbf{n}) - y(\mathbf{p})| \ge \tau_{\Delta y} \land \kappa(\mathbf{p}) \ge \tau_\kappa$ (Eq.~\eqref{eq:curvature})}
+    \State $s(\mathbf{p}) \gets 1$
+  \Else
+    \State Discard fragment ($s(\mathbf{p}) \gets 0$)
+  \EndIf
+\EndFor
+\State Begin cropped $W_c{\times}H_c$ $4{\times}$ MSAA pass: clear $\mathbf{I}_{\text{msaa}}{\gets}(-1,-1,-1,-1)$ (HDR) or SDR \texttt{UNORM}; seed clear/$\mathbf{I}_1$ at $s{=}1$
+\State Replay draws \emph{once} ($4{\times}$ MSAA offscreens, ${\le}8$ scissored per-sample copies, $8{\times}$ Aniso, $\Delta\text{LOD}{=}{-}1$, $s{=}1$)
+\If{\textit{Fused\-Resolve} (transparent-seed \texttt{Identity} HDR)}
+  \State Defer resolve to final output: $\tfrac{1}{4}\sum_{i=0}^3 \mathbf{I}_{\text{msaa}}[i]$ where $s_0.a{\ge}{-}0.5$, else $\mathbf{I}_1$
+\ElsIf{HDR float target (\texttt{RGBA16F})}
+  \State Standalone sentinel resolve $\tfrac{1}{4}\sum_{i=0}^3 \mathbf{I}_{\text{msaa}}[i]$ ($s_0.a{\ge}{-}0.5$) $\to \mathbf{I}_1$
+\Else
+  \State SDR resolve via \texttt{Stencil8} lookup writing $\tfrac{1}{4}\sum_{i=0}^3 \mathbf{I}_{\text{msaa}}[i]$ ($s{=}1$) $\to \mathbf{I}_1$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Hardware-Stencil Cropped \texorpdfstring{$4\times$}{4x} MSAA and FusedResolve}
+\label{sec:rgss}
+
+To evaluate subpixel edges and interior strokes across $s{=}1$ pixels, CESAA leverages hardware $4\times$ MSAA's canonical rotated-$4$-sample subpixel grid ($\mathcal{D}_{\text{RGSS}}$ relative to pixel center in $+x$ right, $+y$ down raster coordinates):
+\begin{equation}
+  \mathcal{D}_{\text{RGSS}} = \Bigl\{
+    \bigl(+\tfrac{1}{8}, +\tfrac{3}{8}\bigr),\;
+    \bigl(-\tfrac{3}{8}, +\tfrac{1}{8}\bigr),\;
+    \bigl(+\tfrac{3}{8}, -\tfrac{1}{8}\bigr),\;
+    \bigl(-\tfrac{1}{8}, -\tfrac{3}{8}\bigr)
+  \Bigr\},
+\end{equation}
+providing four unique horizontal and vertical projections (double an axis-aligned $2\times 2$ grid). Unified production \textsc{Msaa4xSinglePass} realizes this pattern directly in hardware via a single $4\times$ MSAA render pass with sample-rate interpolation (\texttt{@interpolate(perspective, sample)}, or HLSL \texttt{sample} modifier) without explicit vertex NDC shifts. Direct3D~12 mandates $\mathcal{D}_{\text{RGSS}}$ unconditionally for standard $4\times$ MSAA; on Vulkan, hosts must verify \texttt{VkPhysicalDeviceLimits::standardSampleLocations == VK\_TRUE} at startup (verified on RTX~5060; otherwise Appendix~\ref{app:alt_4tap}'s explicit $4$-tap RGSS variant remains available). Fragment derivatives remain native-sized, and hardware $8\times$ anisotropic filtering samples the shared Mitchell mipmap pyramid at $\Delta\text{LOD} = -1.0$ ($2^{-1}$ texel-scale bias) to harness double sampling resolution without over-sharpening smooth interiors.
+
+\paragraph{1$\times$ Mask Atlas Replay and Triangular Coverage Kernel.}
+Pre-rasterizing all clip-mask textures $4\times$ separately per subpixel sample multiplies offscreen mask-pass bandwidth. Instead, all clip-mask contexts are pre-rasterized once per frame at native $1\times$ resolution into a shared screen-space \texttt{R8\_UNORM} ($1$\,B/px) mask atlas of packed dimensions $(W_m, H_m)$ sized strictly by each framing's active clipped sub-mesh bounding boxes. Because the production renderer maintains $2$ in-flight ring-buffered frame slots (\texttt{shared\_frame\_pool}), each holding its own $1\times$ strip-packed mask atlas ($1.85$, $3.63$, $6.66$, and $14.38$\,MiB per slot from $720$p to $4$K, or $1.26$\,MiB in the $1080$p overlay), total pooled Mask VRAM reports as $3.70$, $7.25$, $13.32$, and $28.75$\,MiB ($2.52$\,MiB overlay) in Table~\ref{tab:perf}, whereas the standalone non-pooled $4\times$ MSAA baseline allocates a single shelf-packed $2048$-px buffer ($2.38$, $4.12$, $8.23$, and $18.04$\,MiB portrait; $0.85$\,MiB overlay). On an equal single-slot basis, CESAA's narrow strip layout is actually $12\%$--$22\%$ smaller than the shelf-packed MSAA baseline across portrait framings. During Pass~2, unified $4\times$ MSAA evaluates top-left-origin viewport-normalized \texttt{framebuffer\_uv} directly at hardware sample positions prior to affine atlas-slot remapping into $(W_m, H_m)$, defaulting to single-tap linear atlas lookup in high-precision contours and optionally applying a centered 4-tap triangular kernel (center sample $m_0$ plus three $120^\circ$-spaced neighbors at derivative-scaled radius $r_m = \operatorname{clamp}(\max(|\partial_x u_m| W_m, |\partial_y v_m| H_m) - 0.5,\, 0,\, 0.5)$) whenever subtle clip feathering is desired ($m_0 \in (1/255, 254/255)$ and $r_m > 10^{-6}$), scaling both color and coverage uniformly by $m$. Because this shared mask atlas is rasterized at native $1\times$ resolution, subpixel mask lookups cannot recover subpixel geometric curvature along analytical mask boundaries (Section~\ref{sec:quality}, Scene~\textbf{S4}).
+
+\paragraph{Unified Single-Pass Cropped $4\times$ MSAA + FusedResolve (Production Pipeline).}
+Replaying $259+$ draws four separate times across $4$ RGSS passes inflates both HAL CPU command recording and pass-transition overhead at $1080$p and on multi-rig scenes. Production CESAA therefore unifies \emph{all} eligible Pass~2 workloads into a \emph{single} stencil-gated $4\times$ MSAA render pass over the tile-aligned $W_c \times H_c$ bounding box ($\le 8192$\,px side). On linear \texttt{RGBA16F} working buffers, the MSAA color attachment is cleared to sentinel $\mathbf{I}_{\text{msaa}} = (-1, -1, -1, -1)$ and Draw~0 seeds the clear color or Pass~1 backdrop exclusively at $s{=}1$; when resolving an \texttt{Identity} frame from a transparent seed, Pass~2 resolve fuses directly into the final output pass (\textit{FusedResolve}: checking \texttt{s0 = tCropMsaaColor.Load(cropPx, 0)}, converting each sample to linear space when the scene uses gamma-space compositing, and emitting $\tfrac{1}{4}\sum_{i=0}^3 \mathbf{I}_{\text{msaa}}^{\text{lin}}[i]$ whenever $s_0.a \ge -0.5$, leaving $s{=}0$ at $\mathbf{I}_1$), whereas tone-mapped, direct-\texttt{RGBA16F}, or background-seeded frames run a standalone $s_0.a \ge -0.5$ MSAA resolve pass. Decoding each sample to linear \emph{prior} to averaging eliminates $1.3$--$4.7$\,dB of Jensen darkening inherent in fixed-function hardware MSAA resolve over sRGB-encoded samples at near-zero net GPU cost (Section~\ref{sec:study}). On SDR \texttt{UNORM} frames (where negative sentinels cannot be stored), Pass~2 seeds $s{=}1$ inside the MSAA pass and runs a standalone resolve reading hardware \texttt{Stencil8} via \texttt{texture\_multisampled\_2d<u32>}, preserving untouched caller pixels under \texttt{LoadOp::Load}. Nested mask/group offscreens execute in cropped $4\times$ MSAA targets, interleaved quad/mesh overlays and non-\texttt{Advanced} external custom materials compile at \texttt{sample\_count = 4}, and up to $8$ scissored non-linear blends copy per-sample MSAA backdrops (\texttt{textureLoad(..., sample\_index)}). Only frames exceeding $8192$\,px crops, $8$ non-ROV copies, $1$ active effect chain, or using external \texttt{Advanced} materials degrade cleanly to Pass~1 \texttt{EwaOnly}.
+
+\paragraph{Auxiliary Memory Footprint and Symmetric Break-Even.}
+Let $A_{\text{full}} = W H$ denote full viewport pixels and $A_{\text{crop}} = W_c H_c$ denote the tile-aligned ($B_{\text{tile}} = 64$\,px) active geometry bounding box. Comparing strictly Pass~2 auxiliary scratch beyond the shared $1\times$ base color and $(W_m, H_m)$ clip-mask atlas (both reported separately as \textit{Aux + Mask} in Tables~\ref{tab:perf} and \ref{tab:sparsity_curve}), \textsc{Msaa4xSinglePass} pairs the full-screen $4$\,B/px Conflict MRT with cropped $4\times$ MSAA \texttt{Stencil8} ($b_s$) + \texttt{RGBA16F} ($b_{\text{tap}}=8$\,B/px) over $W_c{\times}H_c$:
+\begin{equation}
+  M_{\text{aux}}^{\text{MSAA4x}} = 4 A_{\text{full}} + (4 b_s + 4 b_{\text{tap}}) A_{\text{crop}},
+  \label{eq:msaa4x_mem}
+\end{equation}
+totaling $4$\,B/full px $+$ $36$\,B/crop px on Vulkan hosts supporting native \texttt{VK\_FORMAT\_S8\_UINT} ($b_s = 1$\,B/px) and $4$\,B/full px $+$ $48$\,B/crop px logically on Direct3D~12 ($b_s = 4$\,B/px \texttt{DXGI\_FORMAT\_D24\_UNORM\_S8\_UINT}), vs.\ $32 A_{\text{full}}$ bytes for full-frame $4\times$ MSAA or $2{\times}2$ SSAA ($4$-spp) and $32 A_{\text{crop}}$ bytes for symmetrically cropped $4\times$ MSAA. Because the core Vulkan specification does not mandate standalone \texttt{VK\_FORMAT\_S8\_UINT} depth/stencil attachment support across all vendors (often unsupported on older AMD/Intel/mobile drivers), portable Vulkan hosts must query \texttt{vkGetPhysicalDeviceFormatProperties} for \texttt{VK\_FORMAT\_FEATURE\_DEPTH\_STENCIL\_ATTACHMENT\_BIT} and fall back to \texttt{D24\_UNORM\_S8\_UINT} or \texttt{D32\_SFLOAT\_S8\_UINT} ($b_s \in \{4, 8\}$\,B/px) when absent. With native \texttt{S8\_UINT} verified on RTX~5060 (\textbf{M1}, $31\%$--$40\%$ portrait crop), Eq.~\eqref{eq:msaa4x_mem} allocates $16.17$, $30.23$, $56.39$, and $120.94$\,MiB Aux from $720$p to $4$K ($1.74\times$--$2.09\times$ less than full-frame MSAA/SSAA's $28.12$--$253.12$\,MiB, and $1.44\times$--$1.52\times$ more than symmetrically cropped $4\times$ MSAA's $11.25$--$79.38$\,MiB because of the full-frame Conflict MRT and $4\times$ \texttt{Stencil8}). As crop fraction $A_{\text{crop}}/A_{\text{full}}$ approaches $1$ (full-viewport illustrations or dense multi-rig stacks), full-frame \textsc{Msaa4xSinglePass} reaches $40$\,B/px on Vulkan ($52$\,B/px D3D12 or Vulkan \texttt{D24S8} fallback) vs.\ $32$\,B/px, giving exact full-frame break-even thresholds $A_{\text{crop}}/A_{\text{full}} \le 28/36 = 77.8\%$ (\texttt{S8\_UINT}) and $28/48 = 58.3\%$ (\texttt{D24S8}). Engines requiring programmable ROV image interlocks or explicit \texttt{SV\_RenderTargetArrayIndex} array layers use the Eq.~\eqref{eq:cost_model} $4$-tap RGSS variant documented in Appendix~\ref{app:alt_4tap}.
+
+\subsection{Non-Linear Compositing and Synchronized Copies}
+\label{sec:rov}
+
+Non-linear blend modes (Multiply, Screen) break fixed-function associativity during Pass~2 sparse supersampling. Prior to each non-linear batch inside \textsc{Msaa4xSinglePass}, the scissored active bounding box is copied at sample granularity (\texttt{textureLoad(..., sample\_index)}) into a read-only backdrop scratch surface, enabling lock-free ROP throughput. To bound backdrop copy traffic, we enforce a strict $8$-copy-per-frame budget: whenever Pass~1 synchronized barriers exceed $8$ copies, Pass~2 sparse supersampling is skipped cleanly in favor of Pass~1 \texttt{EwaOnly} filtering ($0.00$\,MiB sparse Aux). Appendix~\ref{app:alt_4tap} benchmarks hardware Rasterizer-Ordered Views (ROV~\cite{Salvi2014MLAB}) against backdrop copying in the $4$-tap variant when $> 8$ non-linear layers must remain supersampled.
+
+\begin{figure}[t]
+  \centering
+  \makebox[\textwidth][c]{\includegraphics[width=1.22\textwidth]{../figures/fig_visual_comparison.png}}
+  \caption{Visual quality comparison at $1280\times 720$ (exact $4\times$ nearest-neighbor crops over white backdrop) across non-character stress scenes \textbf{S1}--\textbf{S6} and production character rig \textbf{M1}. Hardware $4\times$ MSAA (Atlas) cannot refine interior radial spokes (\textbf{S1}), warped stripes (\textbf{S2}), clipped Multiply + HDR intersections (\textbf{S4}), dense silhouettes (\textbf{S5}), minified emblem ribbons (\textbf{S6}), or painted interior contours (\textbf{M1}), while FXAA~3.11 blurs thin strokes across all seven scenes. Comparing directly against the displayed linear-resolved per-sample baseline $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $16\times$ Aniso) and $5\times$-amplified residual error maps (\textit{5x Err: PS-MSAA} vs.\ \textit{5x Err: CESAA}, visualizing $\operatorname{clamp}(5 \cdot \tfrac{1}{3}\|\mathbf{I} - \mathbf{I}^{\text{ref}}\|_1, 0, 1)$ mapped via Inferno over $[0, 0.20] \to [0, 1]$) illustrates CESAA's parity with full per-sample $16\times$-Aniso MSAA on minified character rigs (\textbf{M1}: $45.38$ vs.\ $45.38$\,dB at $4.91\%$ sparse coverage) alongside the expected trade-off on unminified $1{:}1$ cutouts, dense warps, and high-frequency emblems (\textbf{S2}--\textbf{S4}, \textbf{S6}).}
+  \label{fig:visual_comparison}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \makebox[\textwidth][c]{\includegraphics[width=1.18\textwidth]{../figures/fig_sparse_mask.png}}
+  \caption{Visualization of the occlusion-aware Conflict MRT and $1$-bit hardware stencil mask on \textbf{S3} ($0.64\%$ active sparse viewport) and \textbf{M1} ($4.91\%$). Red tracks edge overlap counts, green/yellow marks alpha/mask and perceptual luminance discontinuities, and slate-teal fills mark smooth opaque foreground occluders whose $A{=}1$ write cleared underlying edge flags.}
+  \label{fig:sparse_mask}
+\end{figure}
+
+\section{Experimental Evaluation}
+\label{sec:eval}
+
+\subsection{Experimental Setup and Benchmark Suite}
+\label{sec:setup}
+
+Primary full-suite benchmarks were executed in an isolated single-device session on an NVIDIA GeForce RTX~5060 GPU ($8{,}151$\,MiB GDDR7 VRAM, Vulkan~1.4.351 backend via Rust \texttt{wgpu}, NVIDIA driver \texttt{616.92}, native \texttt{VK\_FORMAT\_S8\_UINT} $1$\,B/px stencil, \texttt{VK\_EXT\_fragment\_shader\_interlock} ROV enabled, $32{,}768$-px 2D target capability) paired with native C++/Direct3D~12 SM~6.6 verification on the same hardware (\textbf{S1}--\textbf{S6} quality checks across both primary \textsc{Msaa4xSinglePass} and optional $4$-tap RGSS paths, \texttt{GetResourceAllocationInfo} physical allocation audit, and \texttt{SV\_RenderTargetArrayIndex} CPU+GPU instancing across $259$ and $1{,}554$ draws). To eliminate GPU clock throttling between lightweight ($1\times$ Trilinear/EWA) and heavier multi-pass workloads on non-elevated Windows runs, each timed Vulkan benchmark dispatches an untimed compute boost/keepalive workload strictly outside GPU timestamp intervals, locking NVML telemetry across the canonical session ($2{,}805$--$2{,}820$\,MHz graphics and $13{,}801$\,MHz memory clocks in P1 boost; $240$ warmup iterations and $120$ timed frames per isolated renderer configuration; medians and P25--P75 IQR reported). Rendering uses $16$-bit floating-point buffers (\texttt{RGBA16F}) unless stated otherwise; on Vulkan, \textbf{S1}--\textbf{S5} composite in linear space (\texttt{BlendColorSpace::Linear}), whereas \textbf{S6} and \textbf{M1} composite in gamma space (\texttt{BlendColorSpace::Gamma}) to match production sRGB-blended assets. To ensure an unconfounded comparison across gamma-blended scenes, all Vulkan MSAA quality baselines in Tables~\ref{tab:quality} and \ref{tab:ablation_temporal} use a custom linear per-sample resolve pass (decoding each MSAA sample to linear before averaging, matching CESAA's \textit{FusedResolve}) and explicit \texttt{@interpolate(perspective, sample)} clip-mask UVs, while rebuilding per-frame clip-mask atlas slots during $30$-frame motion; Section~\ref{sec:study} quantifies the $2{\times}2$ ablation against default hardware sRGB resolve and \texttt{@builtin(position)} mask lookup. The Vulkan timings cover resident GPU work and separate CPU encoding intervals. Appendix~\ref{app:alt_4tap} describes the independent D3D12 submission microbenchmark. Our scenes are as follows.
+\begin{itemize}
+  \item \textbf{S1 (Radial Lineart).} Concentric curved arcs and thin radial spokes on a warped $16{\times}16$ grid at $1$--$2$\,px width ($5.39\%$ sparse px at $720$p).
+  \item \textbf{S2 (Anisotropic Warp).} Sheared $20{\times}20$ trapezoidal grid with high-frequency anisotropic diagonal checker stripes and sharp borders ($21.69\%$ sparse px).
+  \item \textbf{S3 (Layered Overlap).} Translucent ribbons overlapping opaque discs to isolate occlusion reset and translucent edge preservation ($0.64\%$ sparse px).
+  \item \textbf{S4 (Mask \& Blend).} Multi-level clipped vector rings containing extended-range HDR additive glow strokes and Multiply shading ($2.98\%$ sparse px; \textbf{S4-Adv} converts \texttt{iris\_shadow} to \texttt{Advanced \{color: Multiply, alpha: Over\}}, generating $1{+}4=5$ copy barriers in Appendix~\ref{app:alt_4tap}'s $4$-tap ROV study).
+  \item \textbf{S5 (Clockwork \& Botanical).} Procedural multi-asset rig ($2048^2$ four-quadrant atlas, rotated warped gears, $3$ botanical clip masks, $72$ warped petals across $3$ blend modes, and $6$ opaque jewel occluders; $13.80\%$ sparse px).
+  \item \textbf{S6 (Minified Cel Emblem).} Open-source procedural minified cel-art emblem ($2048^2$ atlas at $\sim 6{:}1$ minification, $46$ drawables: smooth charcoal-indigo cape, $24$ curved ivory trim ribbons, $2$ wing clip masks, and a central crest mask in strictly ascending draw order; $2.22\%$ sparse px).
+  \item \textbf{M1 (Production Character Rig).} A complete multi-layer deformable 2D character asset containing $335$ meshes ($259$ visible in frame~0, $48{,}694$ triangles) textured from three $4096{\times}4096$ atlases ($\sim 6{:}1$ minification at $720$p portrait framing), with $121$ clipped meshes ($59$ inverted clip masks across $40$ unique clip contexts) and $315$ Normal, $17$ Multiplicative ($12$ visible in frame~0), and $3$ Additive blends ($4.91\%$ sparse px), evaluated over a continuous $30$-frame $0.90{\times}{\to}1.15{\times}$ zoom, $\pm 4^\circ$ rotation, and body-sway sweep.
+\end{itemize}
+
+Every scene is compared against a deterministic midpoint $8{\times}8$ ($64$-spp) linear reference in \texttt{RGBA16F}, rendered at offsets $((i+1/2)/8-1/2,(j+1/2)/8-1/2)$ for $0\le i,j<8$ using a dedicated Level-$0$ bilinear sampler (\texttt{MaxLOD=0.0}, zero MIP bias) and unfeathered geometric clip-mask rasterization so offline mipmap kernel ablations (Box vs.\ Gaussian vs.\ Mitchell) are never confounded by reference mip-bias choices. This quadrature can miss subpixel features and has no unbiasedness guarantee. For example a strip occupying $[0,0.03]$ in a unit pixel has true coverage $0.03$ but receives zero samples. Section~\ref{sec:study} tests sensitivity on the public scenes. We report linear-to-sRGB PSNR (dB) over white (PSNR-W), black (PSNR-B), and mid-frequency checkerboard (PSNR-C) backdrops; Structural Similarity (SSIM-W)~\cite{Wang2004SSIM}; alpha RMSE ($\times 10^{-3}$); high-gradient edge-band RMSE ($\times 10^{-3}$); official perceptual LDR-FLIP~\cite{Andersson2020FLIP} (NVIDIA \texttt{flip-evaluator}~1.7, mean over white backdrop in $\times 10^{-3}$, plus black backdrop on \textbf{M1}); and maximum premultiplication excess $\max(\max(r,g,b)-\alpha)$. On \textbf{M1}, we additionally verify reference stability at $256$\,spp (Section~\ref{sec:quality}). Temporal instability across the $T{=}30$-frame continuous zoom/rotation/sway sequence is measured by \textbf{Shimmer RMSE} ($\times 10^{-3}$) across consecutive frame residual deltas relative to per-frame $64$-spp reference:
+\begin{equation}
+  \mathrm{S}_{\text{RMSE}} = \frac{1}{T{-}1}\sum_{t=1}^{T-1}\sqrt{\frac{\bigl\|(\mathbf{I}_t - \mathbf{I}_t^{\text{ref}}) - (\mathbf{I}_{t-1} - \mathbf{I}_{t-1}^{\text{ref}})\bigr\|_F^2}{3 N_{\text{px}}}}.
+  \label{eq:shimmer_rmse}
+\end{equation}
+PSNR uses unit peak over RGB after nonnegative premultiplied color is composited, clipped to $[0,1]$ and encoded to sRGB. Edge pixels have a backward horizontal or vertical absolute reference white-composite luma difference above $0.02$. SSIM uses white-composite luma and an $11\times11$ Gaussian window ($\sigma=1.5$). The temporal metric uses screen coordinates, so transported spatial errors and reference variation contribute along with flicker.
+To separate Pass~1 pre-filtering from Pass~2 sparse supersampling cleanly, we benchmark fifteen configurations---$1\times$ Trilinear, $8\times$ and $16\times$ Hardware Anisotropic filtering ($8\times$/$16\times$ HW Aniso), $1\times$ EWA-Only, $4\times$ hardware MSAA with packed $1\times$ clip-mask atlas ($4\times$ MSAA (Mitch., Atlas)), per-sample shaded $4\times$ MSAA (\texttt{SV\_SampleIndex}) at $\Delta\text{LOD}{=}0$ ($8\times$ Aniso), practical intermediate $\Delta\text{LOD}{=}{-}0.5$ ($16\times$ Aniso), $\Delta\text{LOD}{=}{-}1$ ($8\times$/$16\times$ Aniso), and both $\Delta\text{LOD}{\in}\{0,-1\}$ with Calibrated-EWA, alpha-preserving FXAA~3.11 (over $8\times$ HW Aniso), alpha-preserving SMAA~$1\times$~\cite{Jimenez2012SMAA}, CESAA (Ours), plus $2{\times}2$ ($4$-spp) and $4{\times}4$ ($16$-spp) full-frame SSAA references---alongside a Box pooled-mask baseline ($4\times$ MSAA (Box, Pool)) on \textbf{M1} to isolate offline mipmap kernels from real-time anti-aliasing. Recent morphological post-filters without public linear HDR+alpha implementations (CMAA2~\cite{Strugar2018CMAA2}, which uses \texttt{UINT}/SDR color buffers, and \citet{Cesaratto2024AnimeMLAA}, which has no public source release) are not included directly; FXAA~3.11 and SMAA~$1\times$ represent linear-alpha-adapted morphological post-AA.
+
+\subsection{Image Quality vs.\ Competing Baselines}
+\label{sec:quality}
+
+\begin{table}[t!]
+  \centering
+  \caption{Quantitative image quality at $1280\times 720$ (\texttt{RGBA16F}, NVIDIA GeForce RTX~5060 Vulkan~1.4.351) against the Level-$0$ $64$-spp midpoint reference, including official NVIDIA LDR-FLIP~\cite{Andersson2020FLIP} over white (Part~I: non-character benchmarks \textbf{S1}--\textbf{S4}; continued in Table~\ref{tab:quality} (cont.) for \textbf{S5}, \textbf{S6}, and \textbf{M1}). Best $1\times$ or $4\times$-MSAA result per metric is shown in \textbf{bold}; $2{\times}2$ ($4$-spp) and $4{\times}4$ ($16$-spp) full-frame SSAA are shown for reference.}
+  \label{tab:quality}
+  \scriptsize
+  \setlength{\tabcolsep}{2.3pt}
+  \setlength{\aboverulesep}{0.14ex}
+  \setlength{\belowrulesep}{0.14ex}
+  \renewcommand{\arraystretch}{0.72}
+  \makebox[\textwidth][c]{\begin{tabular}{@{}llccccccc@{}}
+    \toprule
+    \textbf{Scene} & \textbf{Method} & \shortstack[c]{\textbf{PSNR-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-B}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-C}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{SSIM-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{$\alpha$-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{Edge-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{FLIP-W}\\\textbf{($\times 10^{-3}$) $\downarrow$}} \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{\textbf{S1}\\Radial\\Lineart\\{\scriptsize (5.39\% sp.)}}}
+      & $1\times$ Trilinear                                         & 42.79 & 50.02 & 47.00 & 0.9934 & 14.03 & 31.02 & 2.60 \\
+      & $8\times$ HW Aniso                                          & 41.55 & 48.83 & 45.76 & 0.9910 & 16.19 & 35.84 & --- \\
+      & $16\times$ HW Aniso                                         & 41.55 & 48.83 & 45.76 & 0.9910 & 16.19 & 35.84 & --- \\
+      & FXAA 3.11$^*$                                               & 40.62 & 48.22 & 44.84 & 0.9887 & 17.86 & 40.01 & 3.64 \\
+      & SMAA $1\times$                                              & 40.27 & 47.45 & 44.51 & 0.9878 & 18.83 & 41.63 & 3.52 \\
+      & $1\times$ EWA-Only                                          & 44.25 & 53.49 & 48.56 & 0.9965 & 10.56 & 26.88 & 2.20 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 41.54 & 48.83 & 45.76 & 0.9910 & 16.20 & 35.84 & 2.98 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 40.70 & 48.00 & 44.92 & 0.9887 & 17.83 & 39.43 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 59.32 & 67.78 & 63.60 & \textbf{0.9997} & 1.98 & 4.70 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 59.93 & 68.44 & 64.21 & \textbf{0.9997} &  1.85 &  4.39 & \textbf{0.50} \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 58.10 & 66.50 & 62.37 & 0.9996 &  2.29 &  5.41 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{60.30} & \textbf{68.96} & \textbf{64.59} & \textbf{0.9997} & \textbf{1.77} & \textbf{4.20} & 0.56 \\
+      & \textbf{CESAA (Ours)}                                       & 59.92 & 68.47 & 64.20 & \textbf{0.9997} &  1.84 &  4.39 & \textbf{0.50} \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 57.13 & 65.57 & 61.40 & 0.9996 &  2.53 &  6.03 & 0.84 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 70.20 & 78.60 & 74.47 & 0.9998 &  0.57 &  1.34 & --- \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{\textbf{S2}\\Aniso\\Warp\\{\scriptsize (21.69\% sp.)}}}
+      & $1\times$ Trilinear                                         & 40.16 & 37.55 & 40.37 & 0.9963 &  9.54 & 17.08 & 17.57 \\
+      & $8\times$ HW Aniso                                          & 43.21 & 39.00 & 43.72 & 0.9985 &  9.54 & 12.55 & --- \\
+      & $16\times$ HW Aniso                                         & 43.21 & 39.00 & 43.72 & 0.9985 &  9.54 & 12.55 & --- \\
+      & FXAA 3.11$^*$                                               & 38.83 & 36.55 & 39.04 & 0.9965 & 10.82 & 20.42 & 13.67 \\
+      & SMAA $1\times$                                              & 37.81 & 36.16 & 37.94 & 0.9958 &  9.22 & 23.35 & 10.40 \\
+      & $1\times$ EWA-Only                                          & 40.97 & 38.02 & 41.27 & 0.9977 &  9.54 & 16.22 & 10.77 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 44.12 & 43.15 & 44.17 & 0.9988 & \textbf{3.18} & 11.25 & 8.62 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 55.38 & 49.05 & 56.20 & 0.9997 & \textbf{3.18} &  3.09 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 55.38 & 49.05 & 56.20 & 0.9997 & \textbf{3.18} & 3.09 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 55.38 & 49.05 & 56.20 & 0.9997 & \textbf{3.18} &  3.09 & 2.65 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & \textbf{57.54} & \textbf{49.46} & \textbf{58.97} & \textbf{0.9998} & \textbf{3.18} & \textbf{2.44} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{57.54} & \textbf{49.46} & \textbf{58.97} & \textbf{0.9998} & \textbf{3.18} & \textbf{2.44} & \textbf{2.48} \\
+      & \textbf{CESAA (Ours)}                                       & 49.94 & 47.06 & 50.16 & 0.9994 & \textbf{3.18} &  5.43 & 5.26 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 53.78 & 47.95 & 54.35 & 0.9997 &  3.14 &  3.68 & 3.80 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 64.35 & 57.30 & 65.76 & 0.9998 &  1.30 &  1.10 & --- \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{\textbf{S3}\\Layered\\Overlap\\{\scriptsize (0.64\% sp.)}}}
+      & $1\times$ Trilinear                                         & 60.38 & 46.40 & 59.07 & 0.9995 &  3.28 & 12.56 & 1.02 \\
+      & $8\times$ HW Aniso                                          & 60.62 & 46.43 & 59.23 & 0.9996 &  3.27 & 12.52 & --- \\
+      & $16\times$ HW Aniso                                         & 60.62 & 46.43 & 59.23 & 0.9996 &  3.27 & 12.52 & --- \\
+      & FXAA 3.11$^*$                                               & 59.17 & 46.34 & 58.97 & 0.9995 &  3.67 & 14.78 & 0.49 \\
+      & SMAA $1\times$                                              & 60.02 & 46.30 & 59.06 & 0.9995 &  3.48 & 13.65 & 0.45 \\
+      & $1\times$ EWA-Only                                          & 60.19 & 46.38 & 59.10 & 0.9996 &  3.41 & 13.53 & 0.45 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 65.37 & 51.56 & 65.76 & \textbf{0.9997} &  1.80 &  6.87 & 0.34 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 64.72 & 50.93 & 65.49 & \textbf{0.9997} &  1.91 &  7.48 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & \textbf{67.79} & \textbf{55.11} & \textbf{66.67} & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & \textbf{67.79} & \textbf{55.11} & \textbf{66.67} & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & \textbf{0.27} \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 67.78 & 55.09 & 66.66 & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{67.79} & 55.08 & \textbf{66.67} & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & \textbf{0.27} \\
+      & \textbf{CESAA (Ours)}                                       & 63.72 & 53.49 & 63.20 & \textbf{0.9997} &  1.64 &  8.21 & 0.33 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 70.50 & 54.84 & 69.17 & 0.9997 &  1.10 &  3.88 & 0.28 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 80.50 & 64.20 & 79.15 & 0.9998 &  0.34 &  1.18 & --- \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{\textbf{S4}\\Mask \&\\Blend\\{\scriptsize (2.98\% sp.)}}}
+      & $1\times$ Trilinear                                         & 64.71 & 53.23 & 63.80 & 0.9997 &  0.59 &  4.26 & 0.56 \\
+      & $8\times$ HW Aniso                                          & 64.67 & 52.93 & 63.73 & 0.9997 &  0.67 &  4.29 & --- \\
+      & $16\times$ HW Aniso                                         & 64.71 & 53.23 & 63.80 & 0.9997 &  0.59 &  4.26 & --- \\
+      & FXAA 3.11$^*$                                               & 61.40 & 52.61 & 60.94 & 0.9997 &  0.67 &  6.26 & 0.59 \\
+      & SMAA $1\times$                                              & 59.96 & 51.41 & 58.90 & 0.9997 &  1.50 &  7.60 & 0.57 \\
+      & $1\times$ EWA-Only                                          & 64.67 & 52.93 & 63.73 & 0.9997 &  0.67 &  4.29 & 0.56 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 64.67 & 53.00 & 63.75 & 0.9997 &  0.67 &  4.29 & 0.57 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & \textbf{0.31} \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & \textbf{0.31} \\
+      & \textbf{CESAA (Ours)}                                       & 71.50 & 58.59 & 71.31 & \textbf{0.9998} & \textbf{0.32} &  1.64 & 0.35 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 78.14 & 66.68 & 77.21 & 0.9998 &  0.15 &  0.88 & 0.23 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 83.77 & 76.28 & 83.27 & 0.9998 &  0.06 &  0.47 & --- \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[t!]
+  \centering
+  \addtocounter{table}{-1}
+  \renewcommand{\theHtable}{\arabic{table}.continued}
+  \caption{(Continued) Quantitative image quality at $1280\times 720$ (\texttt{RGBA16F}, RTX~5060 Vulkan) across multi-layer benchmarks \textbf{S5}, open-source minified emblem \textbf{S6}$^\diamond$, and production rig \textbf{M1}$^\diamond$ (all \texttt{Gamma}-blended MSAA baselines evaluated with linear per-sample resolve and explicit sample-interpolated clip-mask UVs).}
+  \label{tab:quality_cont}
+  \scriptsize
+  \setlength{\tabcolsep}{2.3pt}
+  \setlength{\aboverulesep}{0.20ex}
+  \setlength{\belowrulesep}{0.20ex}
+  \renewcommand{\arraystretch}{0.82}
+  \makebox[\textwidth][c]{\begin{tabular}{@{}llccccccc@{}}
+    \toprule
+    \textbf{Scene} & \textbf{Method} & \shortstack[c]{\textbf{PSNR-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-B}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-C}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{SSIM-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{$\alpha$-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{Edge-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{FLIP-W}\\\textbf{($\times 10^{-3}$) $\downarrow$}} \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{\textbf{S5}\\Clockwork\\Botanical\\{\scriptsize (13.80\% sp.)}}}
+      & $1\times$ Trilinear                                         & 39.14 & 35.10 & 39.45 & 0.9848 & 13.48 & 29.98 & 16.28 \\
+      & $8\times$ HW Aniso                                          & 42.31 & 38.87 & 42.62 & 0.9937 &  8.88 & 21.54 & --- \\
+      & $16\times$ HW Aniso                                         & 42.30 & 38.86 & 42.60 & 0.9937 &  8.88 & 21.56 & --- \\
+      & FXAA 3.11$^*$                                               & 40.32 & 37.70 & 40.80 & 0.9917 & 10.60 & 26.65 & 11.01 \\
+      & SMAA $1\times$                                              & 41.46 & 38.29 & 41.76 & 0.9929 &  9.73 & 23.92 & 9.41 \\
+      & $1\times$ EWA-Only                                          & 46.48 & 42.61 & 46.88 & 0.9973 &  6.89 & 13.92 & 6.40 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 43.01 & 40.02 & 43.30 & 0.9945 &  7.37 & 19.64 & 8.62 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 41.06 & 37.39 & 41.32 & 0.9911 &  9.74 & 24.42 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 45.25 & 41.98 & 45.41 & 0.9962 & 5.23 & 15.15 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 49.54 & 46.75 & 49.74 & \textbf{0.9985} &  3.14 &  9.39 & 4.38 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 46.67 & 43.25 & 46.86 & 0.9971 &  4.50 & 12.91 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{50.95} & \textbf{48.89} & \textbf{51.26} & \textbf{0.9985} & \textbf{2.86} & \textbf{8.21} & \textbf{3.81} \\
+      & \textbf{CESAA (Ours)}                                       & 49.30 & 46.22 & 49.36 & 0.9984 &  3.15 &  9.68 & 4.97 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 52.31 & 49.71 & 52.44 & 0.9992 &  1.89 &  6.80 & 3.57 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 62.83 & 59.63 & 62.97 & 0.9999 &  0.58 &  2.06 & --- \\
+    \midrule
+    \multirow{12}{*}{\shortstack[l]{\textbf{S6}\\Minified\\Emblem\\{\scriptsize (2.22\% sp.)}}}
+      & $1\times$ Trilinear                                         & 36.97 & 34.92 & 37.93 & 0.9941 & 15.62 & 69.74 & 5.77 \\
+      & $8\times$ HW Aniso                                          & 36.90 & 34.88 & 37.85 & 0.9938 & 15.62 & 70.18 & --- \\
+      & $16\times$ HW Aniso                                         & 36.90 & 34.88 & 37.85 & 0.9938 & 15.62 & 70.18 & --- \\
+      & FXAA 3.11$^*$                                               & 42.48 & 40.29 & 43.16 & 0.9972 &  8.21 & 35.22 & 4.92 \\
+      & SMAA $1\times$                                              & 37.02 & 35.02 & 38.02 & 0.9937 & 15.45 & 69.07 & 5.28 \\
+      & $1\times$ EWA-Only                                          & 37.02 & 34.96 & 38.00 & 0.9944 & 15.62 & 69.45 & 4.55 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 43.09 & 41.80 & 43.55 & 0.9971 & \textbf{5.97} & 32.68 & 3.67 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 44.89 & 43.09 & 45.65 & 0.9981 & \textbf{5.97} & 27.17 & 2.85 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{45.00} & \textbf{43.18} & \textbf{45.80} & \textbf{0.9982} & \textbf{5.97} & \textbf{26.85} & \textbf{2.57} \\
+      & \textbf{CESAA (Ours)}                                       & 43.95 & 42.25 & 44.37 & 0.9981 &  5.99 & 30.45 & 3.19 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 46.02 & 43.34 & 47.28 & 0.9990 &  5.61 & 24.53 & 2.34 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 55.25 & 51.74 & 56.29 & 0.9997 &  2.20 &  8.44 & --- \\
+    \midrule
+    \multirow{16}{*}{\shortstack[l]{\textbf{M1}\\Character\\Rig\\{\scriptsize (4.91\% sp.)}}}
+      & $1\times$ Trilinear                                         & 37.66 & 36.88 & 37.89 & 0.9936 &  7.94 & 52.24 & 6.90 \\
+      & $8\times$ HW Aniso                                          & 37.88 & 37.49 & 38.12 & 0.9939 &  7.12 & 50.98 & --- \\
+      & $16\times$ HW Aniso                                         & 37.68 & 36.97 & 37.91 & 0.9937 &  7.79 & 52.13 & --- \\
+      & FXAA 3.11$^*$                                               & 34.97 & 34.95 & 35.39 & 0.9882 & 10.16 & 71.32 & 7.63 \\
+      & SMAA $1\times$                                              & 36.76 & 36.41 & 36.98 & 0.9924 &  7.75 & 58.07 & 6.93 \\
+      & $1\times$ EWA-Only                                          & 42.70 & 41.69 & 42.85 & 0.9984 &  4.40 & 29.50 & 4.52 \\
+      & $4\times$ MSAA (Box, Pool)                                  & 37.64 & 37.19 & 37.89 & 0.9935 &  7.47 & 52.36 & --- \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 37.89 & 37.51 & 38.13 & 0.9939 &  7.11 & 50.89 & 6.67 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 37.00 & 36.24 & 37.27 & 0.9923 &  8.45 & 56.22 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 37.33 & 36.55 & 37.58 & 0.9929 & 8.14 & 54.16 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 45.38 & 41.77 & 45.45 & 0.9989 &  4.65 & 21.53 & 3.59 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 42.44 & 40.31 & 42.64 & 0.9980 &  5.52 & 30.14 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{48.62} & \textbf{42.60} & \textbf{48.36} & \textbf{0.9994} & \textbf{4.02} & \textbf{14.85} & \textbf{2.51} \\
+      & \textbf{CESAA (Ours)}                                       & 45.38 & 41.82 & 45.44 & 0.9989 &  4.65 & 21.53 & 3.77 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 48.70 & 48.24 & 48.95 & 0.9994 &  2.06 & 14.72 & 2.97 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 62.74 & 62.48 & 62.92 & 0.9998 &  0.25 &  2.92 & --- \\
+    \bottomrule
+  \end{tabular}}
+  \par\vspace{3pt}\raggedright\scriptsize $^*$FXAA~3.11 computes edge offsets over white-composited sRGB luma and resamples the linear premultiplied \texttt{RGBA16F} working buffer so alpha is preserved cleanly. On \textbf{S1}--\textbf{S6} and \textbf{M1}, $4{\times}$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$) yields metrics identical to reported precision at $8{\times}$ and $16{\times}$ anisotropy (shown as a single row). $^\diamond$All \texttt{Gamma}-blended MSAA baselines on \textbf{S6} and \textbf{M1} use linear per-sample resolve and explicit sample-interpolated clip-mask UVs matching CESAA's \textit{FusedResolve} (\textbf{S1}--\textbf{S5} are \texttt{Linear} and change by $0.0000$\,dB; \textbf{S6} omits intermediate $\Delta\text{LOD}\in\{0,-0.5\}$ rows not included in the controlled linear-resolve sweep; \textit{FLIP-W} reports official NVIDIA \texttt{flip-evaluator}~1.7 mean LDR-FLIP over white for all nine dumped frame methods). With the Level-$0$ $64$-spp midpoint reference, $4{\times}4$ SSAA ($16$-spp) leads overall, while on \textbf{M1} per-sample EWA $4\times$ MSAA ($2.51{\times}10^{-3}$) slightly outperforms $2{\times}2$ SSAA ($2.97{\times}10^{-3}$) in LDR-FLIP-W and rotated $4\times$ methods (\textbf{CESAA} and per-sample MSAA) outperform axis-aligned $2{\times}2$ SSAA on \textbf{S1}.
+\end{table}
+
+Table~\ref{tab:quality} and Figs.~\ref{fig:teaser}, \ref{fig:visual_comparison} establish five empirical findings:
+\begin{enumerate}
+  \item \textbf{Quality--cost Pareto frontier on minified rigs (\textbf{M1}, \textbf{S5}, \textbf{S6}) and $256$-spp convergence.} Under matched linear per-sample resolve, Vulkan and Direct3D~12 agree across all seven scenes. On \textbf{M1} ($3{\times}4096^2$ atlases at $\sim 6{:}1$ minification, $121$ clipped layers), CESAA achieves $45.38$\,dB PSNR-W ($21.53{\times}10^{-3}$ Edge-RMSE, $3.77{\times}10^{-3}$ FLIP-W, $4.27{\times}10^{-3}$ FLIP-B) while supersampling only $4.91\%$ of viewport pixels---delivering $+7.72$\,dB / $-45.3\%$ FLIP over $1\times$ Trilinear ($37.66$\,dB, FLIP $6.90$), $+7.49$\,dB / $-43.5\%$ FLIP over $4\times$ MSAA (Mitch., Atlas; $37.89$\,dB, FLIP $6.67$), $+8.62$\,dB / $-45.6\%$ FLIP over SMAA~$1\times$ ($36.76$\,dB, FLIP $6.93$), and $+2.68$\,dB / $-16.6\%$ FLIP over $1\times$ EWA-Only ($42.70$\,dB, FLIP $4.52$). Crucially, CESAA \emph{virtually matches} full-frame per-sample $16\times$-Aniso $4\times$ MSAA ($\Delta\text{LOD}{=}{-}1$: $45.38$\,dB, Edge-RMSE $21.53{\times}10^{-3}$, FLIP-W $3.59$, FLIP-B $4.11$) at $4.91\%$ sparse shading cost. Full per-sample EWA $4\times$ MSAA ($\Delta\text{LOD}{=}{-}1$) sets the upper $4\times$ quality tier across all seven scenes: $48.62$\,dB PSNR-W ($14.85{\times}10^{-3}$ Edge-RMSE, $2.51{\times}10^{-3}$ FLIP-W, $3.05{\times}10^{-3}$ FLIP-B) on \textbf{M1}---even outscoring $2{\times}2$ SSAA ($2.97$/$3.10{\times}10^{-3}$) on white and black FLIP---alongside $50.95$\,dB on \textbf{S5} and $45.00$\,dB (FLIP $2.57$) on \textbf{S6} (leading CESAA by $+1.05$\,dB on Vulkan \textbf{S6}, matching D3D12's $+0.86$\,dB in Section~\ref{sec:study}), at $\sim 1.7\times$--$2.0\times$ the $4$K GPU cost and $2.09\times$ the Aux VRAM of CESAA. Tightening \textbf{M1}'s reference from $64$ to $256$\,spp shifts PSNR-W by $+0.05$ to $+0.14$\,dB ($-0.03$\,dB on $1\times$ EWA-Only) and FLIP-W by $\le 0.01{\times}10^{-3}$ with \emph{identical rankings} across all methods ($2{\times}2$ SSAA $48.80$, PS-EWA $48.74$, PS-$16\times$ $45.52$, CESAA $45.52$, $1\times$ EWA-Only $42.67$\,dB).
+  \item \textbf{Minified linework vs.\ $1{:}1$ analytical cutouts (\textbf{S1}--\textbf{S4}).} On thin radial lineart (\textbf{S1}), CESAA achieves $59.92$\,dB ($+18.38$\,dB over Atlas $4\times$ MSAA and $+19.65$\,dB over SMAA~$1\times$; FLIP $0.50$ vs.\ $2.98$ / $3.52{\times}10^{-3}$), matching per-sample $\Delta\text{LOD}{=}{-}1$ $8\times$/$16\times$ Aniso MSAA ($59.93$\,dB, FLIP $0.50$) within $0.01$\,dB and trailing per-sample EWA ($60.30$\,dB, FLIP $0.56$) by $0.38$\,dB at $5.39\%$ sparse coverage. Conversely, on unminified $1{:}1$ analytical polygons, extreme $8{:}1$ warps, and clip masks (\textbf{S2}, \textbf{S3}, \textbf{S4}), unconditional per-sample $4\times$ MSAA wins ($57.54$, $67.79$, and $74.65$\,dB vs.\ CESAA's $49.94$, $63.72$, and $71.50$\,dB), and on \textbf{S3} even non-per-sample $4\times$ MSAA (Mitch., Atlas) outperforms CESAA ($65.37$ vs.\ $63.72$\,dB, $+1.65$\,dB): hardware $4\times$ geometry rasterization evaluates analytical polygon boundaries at full $4\times$ rate rather than relying on Pass~1 opacity/curvature thresholds and a $1\times$ mask atlas.
+  \item \textbf{Asymmetric \textbf{M1} white vs.\ black PSNR and $\alpha$-RMSE.} While CESAA achieves $45.38$\,dB on white (\textbf{M1} PSNR-W), black-backdrop PSNR-B drops $3.56$\,dB to $41.82$\,dB (FLIP-B $4.27{\times}10^{-3}$, vs.\ symmetric $48.70$/$48.24$\,dB and $2.97$/$3.10{\times}10^{-3}$ FLIP for $2{\times}2$ SSAA), and overall $\alpha$-RMSE reads $4.65{\times}10^{-3}$ vs.\ $4.02{\times}10^{-3}$ for $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA). Partitioning \textbf{M1} MSE against the $64$-spp reference reveals the root cause: just $8{,}217$ semi-transparent silhouette fringe pixels ($0.89\%$ of the viewport) contribute $49.1\%$ of CESAA's black-backdrop MSE ($24.40$\,dB PSNR-B vs.\ $33.27$\,dB PSNR-W; fringe $\alpha$-RMSE $47.86{\times}10^{-3}$) because linear premultiplied texels interpolated near soft cutouts retain trace atlas tint that cancels against white ($1{-}\alpha$) backdrops yet stands out against zero black. Under linear per-sample resolve, per-sample $16\times$-Aniso MSAA mirrors CESAA closely across both fringe ($48.5\%$ share, $47.90{\times}10^{-3}$ $\alpha$-RMSE) and opaque interior strokes ($38.23$/$38.26$\,dB B/W vs.\ CESAA's $38.22$/$38.25$\,dB), yielding $41.77$\,dB PSNR-B ($4.11{\times}10^{-3}$ FLIP-B). Per-sample EWA reduces fringe $\alpha$-RMSE to $40.94{\times}10^{-3}$ and lifts opaque $6{:}1$-minified interior fidelity to $41.36$/$41.41$\,dB B/W, raising overall PSNR-B to $42.60$\,dB ($3.05{\times}10^{-3}$ FLIP-B), whereas full $2{\times}2$ SSAA shrinks fringe $\alpha$-RMSE to $21.81{\times}10^{-3}$ ($23.4\%$ share, $48.24$\,dB PSNR-B).
+  \item \textbf{Pass~1 + Pass~2 complementarity.} EWA-Only gains $+5.04$\,dB over $1\times$ Trilinear on \textbf{M1} ($42.70$ vs.\ $37.66$\,dB) and $+7.34$\,dB on \textbf{S5} ($46.48$ vs.\ $39.14$\,dB), yet leaves high edge-band error ($29.50{\times}10^{-3}$ on \textbf{M1}) and fails to refine texture-interior strokes on \textbf{S6} ($37.02$ vs.\ $36.97$\,dB). Pass~2 single-pass sparse MSAA4x recovers $+15.67$\,dB on \textbf{S1}, $+8.97$\,dB on \textbf{S2}, $+6.83$\,dB on \textbf{S4}, $+2.82$\,dB on \textbf{S5}, $+6.93$\,dB on \textbf{S6}, and $+2.68$\,dB on \textbf{M1}, cutting Edge-RMSE to $4.39$, $5.43$, $1.64$, $9.68$, $30.45$, and $21.53{\times}10^{-3}$ (within $0.00$--$0.08$\,dB of the $4$-tap RGSS array variant on every scene).
+  \item \textbf{Exact premultiplication invariants.} Alpha-over scenes \textbf{S1}--\textbf{S3} retain zero premultiplication excess ($0.0000$) across all linear methods, while additive highlights in \textbf{S4}, \textbf{S5}, \textbf{S6}, and \textbf{M1} produce values above unity under CESAA. By contrast, SMAA~$1\times$ and alpha-preserving FXAA~3.11 over-smooth thin strokes ($36.76$ and $34.97$\,dB on \textbf{M1}).
+\end{enumerate}
+
+\subsection{Ablations: Kernel Choice, Continuity, and Temporal Stability}
+\label{sec:ablations}
+
+\begin{table}[t!]
+  \centering
+  \caption{Top: Mipmap pre-filter ablation with CESAA at $1280\times 720$ (RTX~5060 Vulkan). Bottom: $30$-frame continuous zoom ($0.90{\times}{\to}1.15{\times}$), $\pm 4^\circ$ rotation, and body-sway stability sweep on \textbf{M1} (shimmer RMSE $\times 10^{-3}$, Eq.~\eqref{eq:shimmer_rmse}; all MSAA baselines use linear per-sample resolve, explicit sample-interpolated clip-mask UVs, and per-frame clip-mask atlas updates).}
+  \label{tab:ablation_temporal}
+  \scriptsize
+  \setlength{\tabcolsep}{1.8pt}
+  
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    \textbf{Study} & \textbf{Variant} & \shortstack[r]{\textbf{PSNR-W}\\\textbf{$\uparrow$}} & \shortstack[r]{\textbf{Edge-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[r]{\textbf{$\alpha$-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} \\
+    \midrule
+    \multirow{3}{*}{S1 Kernel}
+      & Box       & 59.94 & 4.38 & 1.84 \\
+      & Gaussian  & 59.77 & 4.41 & 1.90 \\
+      & \textbf{Mitchell} & \textbf{59.94} & \textbf{4.38} & \textbf{1.84} \\
+    \midrule
+    \multirow{3}{*}{S2 Kernel}
+      & Box       & 49.93 & 5.44 & 3.18 \\
+      & Gaussian  & 49.93 & 5.44 & 3.18 \\
+      & Mitchell  & 49.93 & 5.44 & 3.18 \\
+    \midrule
+    \multirow{3}{*}{S5 Kernel}
+      & Box       & 49.07 &  9.93 & 3.16 \\
+      & Gaussian  & 45.49 & 14.83 & 3.74 \\
+      & \textbf{Mitchell} & \textbf{49.30} & \textbf{9.67} & \textbf{3.15} \\
+    \midrule
+    \multirow{3}{*}{S6 Kernel}
+      & Box       & 43.94 & 30.51 & 5.99 \\
+      & Gaussian  & 43.61 & 31.48 & 5.99 \\
+      & \textbf{Mitchell} & \textbf{43.95} & \textbf{30.46} & \textbf{5.99} \\
+    \midrule
+    \multirow{3}{*}{M1 Kernel}
+      & Box       & 44.68 & 23.34 & 4.90 \\
+      & Gaussian  & 39.13 & 44.04 & 8.20 \\
+      & \textbf{Mitchell} & \textbf{45.38} & \textbf{21.51} & \textbf{4.65} \\
+    \midrule
+    \textbf{Temporal} & \textbf{Method} & \shortstack[r]{\textbf{Mean}\\\textbf{PSNR}} & \shortstack[r]{\textbf{Min}\\\textbf{PSNR}} & \shortstack[r]{\textbf{Shimmer}\\\textbf{($\times 10^{-3}$) $\downarrow$}} \\
+    \midrule
+    \multirow{8}{*}{\shortstack[l]{30-fr.\ M1\\zoom+rot\\+sway}}
+      & SMAA $1\times$                                                & 36.40 & 35.12 & 20.948 \\
+      & $1\times$ Trilinear                                           & 37.61 & 36.84 & 18.085 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 37.75 & 37.24 & 17.862 \\
+      & $1\times$ EWA-Only                                            & 42.71 & 42.48 &  9.727 \\
+      & \textbf{CESAA (Ours)}                                         & 44.92 & 43.88 &  7.606 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $16{\times}$)  & 44.92 & 43.87 &  7.594 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)           & \textbf{48.67} & \textbf{48.49} & \textbf{4.815} \\
+      & $2{\times}2$ SSAA ($4$-spp)                                   & 48.18 & 46.77 &  5.273 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t!]
+  \centering
+  \caption{Regional errors around the stencil ($L_1 \times 10^{-3}$ vs.\ Level-$0$ $64$-spp reference) across all seven scenes at $1280\times 720$.}
+  \label{tab:continuity}
+  \scriptsize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Scene} & \shortstack[r]{\textbf{Sparse}\\\textbf{(EWA)}} & \shortstack[r]{\textbf{Sparse}\\\textbf{(CESAA)}} & \shortstack[r]{\textbf{1-px}\\\textbf{Ring}} & \shortstack[r]{\textbf{Interior}\\\textbf{P1}} \\
+    \midrule
+    S1 & 16.55 &  3.01 & 0.11 & 6.72$^\dagger$ \\
+    S2 & 11.43 &  2.08 & 5.08 & 1.53 \\
+    S3 &  4.49 &  1.26 & 0.23 & 0.21 \\
+    S4 &  0.87 &  0.38 & 0.60 & 0.01 \\
+    S5 &  4.77 &  3.87 & 0.56 & 0.34 \\
+    S6 & 45.87 & 19.51 & 3.28 & 0.50 \\
+    M1 & 17.62 & 14.28 & 1.20 & 0.44 \\
+    \bottomrule
+  \end{tabular}
+  \par\smallskip\raggedright\scriptsize $^\dagger$\textbf{S1} leaves only $N_{\text{inter}} = 1$ pixel ($\alpha>0.01$) outside its $49{,}658$ sparse and $25{,}317$ $1$-px ring pixels; \textbf{S5}, \textbf{S6}, and \textbf{M1} leave $N_{\text{inter}} = 330{,}292$, $129{,}367$, and $94{,}501$ interior pixels.
+\end{table}
+
+\paragraph{Mipmap Kernels and Animated Rig Shimmer.}
+Table~\ref{tab:ablation_temporal} demonstrates why pre-filtering kernel choice becomes critical under asset minification. On near-$1{:}1$ synthetic scenes (\textbf{S1}, \textbf{S2}), Box, Gaussian, and Mitchell--Netravali behave closely because Pass~2 accesses level-0 texels directly at $\Delta\text{LOD}=-1$. Under multi-layer minification on \textbf{S5}, \textbf{S6}, and $\sim 6{:}1$ minification of \textbf{M1}'s three $4096{\times}4096$ atlases, wide Gaussian pre-filtering washes fine interior strokes (\textbf{M1}: $39.13$\,dB, Edge-RMSE $44.04{\times}10^{-3}$; \textbf{S5}: $45.49$\,dB; \textbf{S6}: $43.61$\,dB), Box reaches $44.68$ / $49.07$ / $43.94$\,dB, and Mitchell--Netravali ($B{=}1/3, C{=}1/3$) peaks at \textbf{$45.38$\,dB} on \textbf{M1} ($21.51{\times}10^{-3}$ Edge-RMSE), \textbf{$49.30$\,dB} on \textbf{S5}, and \textbf{$43.95$\,dB} on \textbf{S6}. On the continuous $30$-frame $0.90{\times}{\to}1.15{\times}$ zoom, $\pm 4^\circ$ rotation, and body-sway sweep (Table~\ref{tab:ablation_temporal}, bottom; see companion H.264 MP4 video), CESAA holds $44.92$\,dB mean / $43.88$\,dB min PSNR-W ($41.60$\,dB mean PSNR-B) and cuts shimmer RMSE to $7.606{\times}10^{-3}$---$1.28\times$ lower than $1\times$ EWA-Only ($9.727{\times}10^{-3}$), $2.35\times$ lower than per-sample $\Delta\text{LOD}{=}{-}0.5$ MSAA ($17.862{\times}10^{-3}$), $2.38\times$ lower than $1\times$ Trilinear ($18.085{\times}10^{-3}$), and $2.75\times$ lower than SMAA~$1\times$ ($20.948{\times}10^{-3}$). Crucially, CESAA \emph{matches full per-sample $16\times$-Aniso $4\times$ MSAA} ($\Delta\text{LOD}{=}{-}1$: $44.92$\,dB mean, $43.87$\,dB min, $41.54$\,dB mean PSNR-B, $7.594{\times}10^{-3}$ shimmer) across all $30$ animated frames while shading only sparse conflict pixels at $4\times$ rate. Full per-sample EWA $4\times$ MSAA ($48.67$\,dB mean, $48.49$\,dB min, $42.76$\,dB mean PSNR-B, $4.815{\times}10^{-3}$ shimmer) achieves the lowest temporal residual---even outscoring $2{\times}2$ SSAA ($5.273{\times}10^{-3}$ shimmer, $48.18$\,dB mean PSNR-W)---at roughly double CESAA's $4$K GPU cost and $2.09\times$ its Aux VRAM.
+
+\paragraph{Regional errors around the stencil.}
+Table~\ref{tab:continuity} reports errors on selected pixels, a one-pixel outer ring and the remaining foreground. On M1 the sparse-region error drops from $17.62$ to $14.28$ in units of $10^{-3}$, while the outer ring stays at $1.20$. The ring contains only Pass~1 pixels and its membership can change between configurations. It measures local reconstruction accuracy. A direct test of jumps across the stencil follows in Section~\ref{sec:study}. S1 has just one remaining interior pixel, making its interior statistic unrepresentative.
+
+\begin{table}[t!]
+  \centering
+  \caption{Local component ablations from one canonical RTX~5060 session ($1280{\times}720$, linear \texttt{RGBA16F}, $120$ timed frames; internal \textbf{M1} default GPU time agrees within $1.7\%$ [$0.166$--$0.168$\,ms, IQR $0.003$--$0.017$\,ms]). Top: $1\times$ mask replay. Second: Calibrated-EWA core ablation testing $g(f)$ remapping and $v_{\text{box}}$ variance proxy via $1$-px Ring $L_1$ outer error. Third: Conflict MRT opaque reset ($A{=}1$) and thresholds (\textbf{S3-Stripe} defined in Appendix~\ref{app:benchmarks}). Bottom: EWA parameter sweep ($\sigma_r \in [0.28, 0.42]$, $\tau_v \in [0.02, 0.08]$).}
+  \label{tab:local_ablation}
+  \scriptsize
+  \setlength{\tabcolsep}{1.9pt}
+  
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    \textbf{Scene} & \textbf{Mask Filter} & \textbf{PSNR-W} & \textbf{PSNR-B} & \textbf{$\alpha$-E} & \textbf{Edge} & \textbf{ms} \\
+    \midrule
+    \multirow{2}{*}{M1}
+      & \textbf{Single-Tap Bilin.} & \textbf{45.38} & \textbf{41.82} & \textbf{4.65} & \textbf{21.51} & 0.167 \\
+      & Triangular 4-Tap           & 45.03 & 41.03 & 5.08 & 22.40 & 0.169 \\
+    \midrule
+    \multirow{2}{*}{S4}
+      & \textbf{Single-Tap Bilin.} & \textbf{71.56} & \textbf{58.59} & \textbf{0.32} & \textbf{1.63} & 0.067 \\
+      & Triangular 4-Tap           & 69.91 & 58.09 & 0.47 & 2.01 & 0.068 \\
+    \midrule
+    \multirow{2}{*}{S6}
+      & \textbf{Single-Tap Bilin.} & \textbf{43.95} & \textbf{42.25} & 5.99 & \textbf{30.46} & 0.102 \\
+      & Triangular 4-Tap           & 43.93 & 42.23 & 5.99 & 30.47 & 0.106 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{3.0pt}
+  \setlength{\tabcolsep}{2.1pt}
+  
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    \textbf{Scene} & \textbf{EWA Calibration} & \textbf{Sparse} & \textbf{PSNR-W} & \textbf{Ring $L_1$} & \textbf{ms} \\
+    \midrule
+    \multirow{4}{*}{M1}
+      & \textbf{Calibrated ($g(f),\, v_{\text{box}}{=}1/12$)} & 4.91\% & \textbf{45.38} & \textbf{1.20} & 0.166 \\
+      & No $g(f)$ ($f_{\text{eff}} = f$)                      & 4.91\% & 45.38 & 1.40 & 0.164 \\
+      & Alternative $v_{\text{box}} = 1/6$                       & 4.89\% & 45.36 & 1.27 & 0.167 \\
+      & Uncalibrated ($v_{\text{box}} = 0$)                    & 4.95\% & 45.27 & 2.31 & 0.165 \\
+    \midrule
+    \multirow{4}{*}{S2}
+      & \textbf{Calibrated ($g(f),\, v_{\text{box}}{=}1/12$)} & 21.69\% & 49.93 & 5.10 & 0.086 \\
+      & No $g(f)$ ($f_{\text{eff}} = f$)                      & 21.69\% & 49.93 & 5.10 & 0.079 \\
+      & Alternative $v_{\text{box}} = 1/6$                       & 21.69\% & 49.93 & 5.10 & 0.086 \\
+      & Uncalibrated ($v_{\text{box}} = 0$)                    & 21.18\% & \textbf{50.97} & \textbf{4.78} & 0.078 \\
+    \midrule
+    \multirow{4}{*}{S6}
+      & \textbf{Calibrated ($g(f),\, v_{\text{box}}{=}1/12$)} & 2.22\% & 43.95 & 3.30 & 0.096 \\
+      & No $g(f)$ ($f_{\text{eff}} = f$)                      & 2.20\% & 43.95 & 3.39 & 0.101 \\
+      & Alternative $v_{\text{box}} = 1/6$                       & 2.25\% & 43.95 & \textbf{3.22} & 0.130 \\
+      & Uncalibrated ($v_{\text{box}} = 0$)                    & 2.14\% & 43.93 & 3.85 & 0.092 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t!]
+  \centering
+  \addtocounter{table}{-1}
+  \renewcommand{\theHtable}{\arabic{table}.continued}
+  \caption{(Continued) Local component ablations on Conflict MRT opaque reset ($A{=}1$), classifier thresholds (\textbf{S3-Stripe} defined in Appendix~\ref{app:benchmarks}), and EWA parameter sensitivity ($\sigma_r \in [0.28, 0.42]$, $\tau_v \in [0.02, 0.08]$).}
+  \label{tab:local_ablation_cont}
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    \textbf{Scene} & \textbf{Reset / Thresh.} & \textbf{Sparse} & \textbf{PSNR-W} & \textbf{Edge} & \textbf{ms} \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{S3-Stripe\\(App.~\ref{app:benchmarks})}}
+      & Reset Off ($A{=}0$)            &  1.26\% & 56.81 & 14.91 & 0.048 \\
+      & Smooth ($0.5{\times}$)           &  1.10\% & 61.56 &  8.30 & 0.048 \\
+      & \textbf{Default ($1.0{\times}$)} & \textbf{1.06\%} & \textbf{61.56} & \textbf{8.30} & 0.052 \\
+      & Smooth ($2.0{\times}$)           &  1.06\% & 61.56 &  8.30 & 0.047 \\
+      & Edge/Curv ($0.75{\times}$)       &  1.11\% & 61.88 &  7.97 & 0.051 \\
+      & Edge/Curv ($1.50{\times}$)       &  0.99\% & 61.34 &  8.53 & 0.047 \\
+    \midrule
+    \multirow{6}{*}{S5}
+      & Reset Off ($A{=}0$)            & 17.92\% & 48.33 & 10.97 & 0.502 \\
+      & Smooth ($0.5{\times}$)           & 15.14\% & 49.34 &  9.62 & 0.474 \\
+      & \textbf{Default ($1.0{\times}$)} & \textbf{13.80\%} & \textbf{49.30} & \textbf{9.67} & 0.461 \\
+      & Smooth ($2.0{\times}$)           & 13.33\% & 49.29 &  9.69 & 0.456 \\
+      & Edge/Curv ($0.75{\times}$)       & 14.56\% & 49.32 &  9.63 & 0.469 \\
+      & Edge/Curv ($1.50{\times}$)       & 12.63\% & 49.12 &  9.91 & 0.453 \\
+    \midrule
+    \multirow{6}{*}{S6}
+      & Reset Off ($A{=}0$)            &  2.22\% & 39.19 & 53.81 & 0.105 \\
+      & Smooth ($0.5{\times}$)           &  2.54\% & 43.77 & 31.16 & 0.103 \\
+      & \textbf{Default ($1.0{\times}$)} & \textbf{2.22\%} & \textbf{43.95} & \textbf{30.46} & 0.102 \\
+      & Smooth ($2.0{\times}$)           &  2.25\% & 44.95 & 26.93 & 0.101 \\
+      & Edge/Curv ($0.75{\times}$)       &  2.54\% & 43.98 & 30.37 & 0.102 \\
+      & Edge/Curv ($1.50{\times}$)       &  1.71\% & 43.83 & 30.92 & 0.098 \\
+    \midrule
+    \multirow{6}{*}{M1}
+      & Reset Off ($A{=}0$)            &  7.78\% & 45.39 & 21.50 & 0.195 \\
+      & Smooth ($0.5{\times}$)           &  5.20\% & 45.39 & 21.51 & 0.168 \\
+      & \textbf{Default ($1.0{\times}$)} & \textbf{4.91\%} & \textbf{45.38} & \textbf{21.51} & 0.167 \\
+      & Smooth ($2.0{\times}$)           &  4.69\% & 45.38 & 21.52 & 0.165 \\
+      & Edge/Curv ($0.75{\times}$)       &  5.33\% & 45.39 & 21.50 & 0.169 \\
+      & Edge/Curv ($1.50{\times}$)       &  4.44\% & 45.37 & 21.55 & 0.162 \\
+    \midrule
+    \textbf{Scene} & \textbf{EWA Parameter} & \textbf{Sparse} & \textbf{PSNR-W} & \textbf{Edge} & \textbf{ms} \\
+    \midrule
+    \multirow{5}{*}{S2}
+      & $\sigma_r = 0.28$              & 21.688\% & 49.933 & 5.44 & 0.086 \\
+      & \textbf{Default ($0.35, 0.04$)}& 21.688\% & 49.933 & 5.44 & 0.076 \\
+      & $\sigma_r = 0.42$              & 21.688\% & 49.933 & 5.44 & 0.075 \\
+      & $\tau_v = 0.02$                & 21.687\% & 49.935 & 5.44 & 0.085 \\
+      & $\tau_v = 0.08$                & 21.688\% & 49.932 & 5.44 & 0.075 \\
+    \midrule
+    \multirow{5}{*}{S6}
+      & $\sigma_r = 0.28$              &  2.183\% & 43.946 & 30.48 & 0.102 \\
+      & \textbf{Default ($0.35, 0.04$)}&  2.216\% & 43.953 & 30.46 & 0.104 \\
+      & $\sigma_r = 0.42$              &  2.245\% & 43.957 & 30.44 & 0.121 \\
+      & $\tau_v = 0.02$                &  2.216\% & 43.953 & 30.46 & 0.102 \\
+      & $\tau_v = 0.08$                &  2.216\% & 43.953 & 30.46 & 0.102 \\
+    \midrule
+    \multirow{5}{*}{M1}
+      & $\sigma_r = 0.28$              &  4.913\% & 45.376 & 21.52 & 0.166 \\
+      & \textbf{Default ($0.35, 0.04$)}& \textbf{4.907\%} & \textbf{45.384} & \textbf{21.51} & 0.168 \\
+      & $\sigma_r = 0.42$              &  4.892\% & 45.372 & 21.54 & 0.167 \\
+      & $\tau_v = 0.02$                &  4.907\% & 45.384 & 21.51 & 0.165 \\
+      & $\tau_v = 0.08$                &  4.907\% & 45.384 & 21.51 & 0.167 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Mask Kernel, Fractional-LOD Proxy, Opaque Reset, and Parameter Sensitivity.}
+Table~\ref{tab:local_ablation} validates four local mechanisms under one canonical GPU session (internal \textbf{M1} defaults span only $0.166$--$0.168$\,ms, within $1.7\%$). First, against unfeathered $64$-spp reference, single-tap bilinear mask-atlas lookup outperforms optional $4$-tap triangular feathering on \textbf{M1} ($45.38$ vs.\ $45.03$\,dB, Edge-RMSE $21.51$ vs.\ $22.40{\times}10^{-3}$), \textbf{S4} ($71.56$ vs.\ $69.91$\,dB), and \textbf{S6} ($43.95$ vs.\ $43.93$\,dB). Second, the fractional-LOD proxy trades off cleanly across content regimes: disabling $g(f)$ on \textbf{M1} raises outer-ring $L_1$ error from $1.20$ to $1.40$ at unchanged rounded PSNR-W, whereas removing the box floor ($v_{\text{box}}=0$) decreases the raw level denominator, raising \textbf{M1} ring error to $2.31$ while improving \textbf{S2} by $+1.04$\,dB; on \textbf{S6}, $v_{\text{box}}=1/6$ achieves slightly lower ring error than $1/12$ ($3.22$ vs.\ $3.30$), confirming that the default $(g(f), v_{\text{box}}{=}1/12)$ acts as a practical compromise rather than a universal optimum. Third, $K_A{=}1$ opaque labeling serves both culling and classification roles: disabling opaque reset (\textit{Reset Off}) raises active stencil density on \textbf{M1} ($4.91\% \to 7.78\%$, $0.167 \to 0.195$\,ms) and \textbf{S5} ($13.80\% \to 17.92\%$, $0.461 \to 0.502$\,ms), while losing $oq(\mathbf{p}) = K_A \ge 0.5$ drops \textbf{S5} by $-0.97$\,dB ($49.30 \to 48.33$\,dB), \textbf{S3-Stripe} by $-4.75$\,dB ($61.56 \to 56.81$\,dB), and \textbf{S6} by $-4.76$\,dB ($43.95 \to 39.19$\,dB, Edge-RMSE $30.46 \to 53.81{\times}10^{-3}$) along opaque cloak silhouettes. Fourth, sweeping $(\tau_\alpha, \tau_L, \tau_\kappa)$ across $[0.75\times, 1.50\times]$ alters PSNR-W by $\le 0.02$\,dB on \textbf{M1} and $\le 0.18$\,dB on \textbf{S5}/\textbf{S6}, while varying EWA minor radius $\sigma_r \in [0.28, 0.42]$ induces measurable mip-shift responses across \textbf{M1} (peaking at $\sigma_r = 0.35$: $45.384$\,dB vs.\ $45.376$ / $45.372$\,dB; $4.913\% \to 4.892\%$ sparse px) and \textbf{S6} ($2.183\% \to 2.245\%$ sparse px, $43.946 \to 43.957$\,dB) alongside minor $\tau_v$ transitions on \textbf{S2}.
+
+\subsection{GPU Execution Performance and Memory Scaling}
+\label{sec:perf}
+
+\begin{table}[t!]
+  \centering
+  \caption{Clean single-session resident GPU timings under stabilized P1 boost clocks ($2{,}805$--$2{,}820$\,MHz core, $13{,}801$\,MHz memory; median over $120$ frames after $240$ warmup on RTX~5060, $8$\,GiB VRAM, Vulkan~1.4.351 / Rust \texttt{wgpu}, $1$\,B/px \texttt{VK\_FORMAT\_S8\_UINT}, resolve/blit included), unbatched HAL CPU command recording (\textit{CPU Rec.} on every row), and \textit{Aux + Mask VRAM} beyond shared $1\times$ \texttt{RGBA16F}: FXAA~$3.11$ ($+4$\,B/px$^\parallel$), SMAA~$1\times$ ($+6$\,B/px), Atlas/PS $4\times$ MSAA \& $2{\times}2$ SSAA ($+32$\,B/px; Crop PS $+32 A_{\text{crop}}$), Pooled MSAA ($+37$\,B/px), $4{\times}4$ SSAA ($+128$\,B/px), and unified CESAA ($16.17$--$120.94$\,MiB Aux; Mask counts both engine ring-pool slots). Bottom: same-framing $1080$p overlay ($256{\times}576 = 7.1\%$ viewport).}
+  \label{tab:perf}
+  \scriptsize
+  \setlength{\tabcolsep}{2.3pt}
+  \renewcommand{\arraystretch}{0.86}
+  \setlength{\aboverulesep}{0.25ex}
+  \setlength{\belowrulesep}{0.25ex}
+  \makebox[\textwidth][c]{\begin{tabular}{@{}llrrrrrrr@{}}
+    \toprule
+    \textbf{Resolution / Framing} & \textbf{Method} & \shortstack[r]{\textbf{GPU}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Pass 1}\\\textbf{/ Base}} & \textbf{Classify} & \shortstack[r]{\textbf{Sparse}\\\textbf{Draws}} & \shortstack[r]{\textbf{Resolve}\\\textbf{/ Blit}} & \shortstack[r]{\textbf{CPU Rec.}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Aux + Mask}\\\textbf{(MiB)}} \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{$1280\times 720$\\Portrait (M1)}}
+      & $1\times$ Trilinear                 & 0.047 & 0.031 & ---   & ---   & 0.016 & 0.58 & 0.00 + 3.70 \\
+      & $8\times$ HW Aniso                  & 0.075 & 0.058 & ---   & ---   & 0.016 & 0.73 & 0.00 + 3.70 \\
+      & $16\times$ HW Aniso                 & 0.075 & 0.058 & ---   & ---   & 0.016 & 0.82 & 0.00 + 3.70 \\
+      & $1\times$ EWA-Only                  & 0.083 & 0.067 & ---   & ---   & 0.017 & 0.74 & 0.00 + 3.70 \\
+      & $8\times$ Aniso + FXAA$^\parallel$  & 0.109 & 0.056 & ---   & ---   & 0.052 & 0.77 & 3.52 + 3.70 \\
+      & $4\times$ MSAA (Atlas-Mask)         & 0.128 & 0.111 & ---   & ---   & 0.016 & 0.57 & 28.12 + 2.38 \\
+      & SMAA $1\times$                      & 0.145 & 0.056 & ---   & ---   & 0.089 & 0.80 & 5.27 + 3.70 \\
+      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.156} & 0.062 & 0.011 & 0.061 & 0.023 & 1.08 & \textbf{16.17 + 3.70} \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.184 & 0.106 & --- & --- & 0.079 & 0.71 & 28.12 + 13.32 \\
+      & $4\times$ MSAA (Crop PS, $\Delta\text{LOD}{=}{-}1$, $16{\times}$) & 0.187 & 0.172 & --- & --- & 0.016 & 0.53 & 11.25 + 2.38 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $16{\times}$) & 0.203 & 0.187 & --- & --- & 0.016 & 0.49 & 28.12 + 2.38 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)    & 0.240 & 0.223 & --- & --- & 0.017 & 0.44 & 28.12 + 2.38 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA) & 0.326 & 0.309 & --- & --- & 0.017 & 0.55 & 28.12 + 2.38 \\
+      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 0.731 & 0.424 & --- & --- & 0.308 & 0.79 & 112.50 + 50.04 \\
+      & $4\times$ MSAA (Pooled, Mitch.)     & 0.860 & 0.844 & ---   & ---   & 0.016 & 4.44 & 32.52 + 0.00 \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{$1920\times 1080$\\Portrait (M1)}}
+      & $16\times$ HW Aniso                 & 0.116 & 0.082 & ---   & ---   & 0.034 & 0.66 & 0.00 + 7.25 \\
+      & $8\times$ HW Aniso                  & 0.117 & 0.083 & ---   & ---   & 0.034 & 0.75 & 0.00 + 7.25 \\
+      & $1\times$ Trilinear                 & 0.120 & 0.086 & ---   & ---   & 0.034 & 0.66 & 0.00 + 7.25 \\
+      & $8\times$ Aniso + FXAA$^\parallel$  & 0.194 & 0.082 & ---   & ---   & 0.112 & 0.69 & 7.91 + 7.25 \\
+      & $1\times$ EWA-Only                  & 0.241 & 0.205 & ---   & ---   & 0.035 & 0.59 & 0.00 + 7.25 \\
+      & $4\times$ MSAA (Atlas-Mask)         & 0.268 & 0.232 & ---   & ---   & 0.035 & 0.40 & 63.28 + 4.12 \\
+      & SMAA $1\times$                      & 0.269 & 0.082 & ---   & ---   & 0.187 & 0.70 & 11.87 + 7.25 \\
+      & $4\times$ MSAA (Crop PS, $\Delta\text{LOD}{=}{-}1$, $16{\times}$) & 0.416 & 0.381 & --- & --- & 0.035 & 0.39 & 19.84 + 4.12 \\
+      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.419} & 0.214 & 0.024 & 0.130 & 0.052 & 0.96 & \textbf{30.23 + 7.25} \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $16{\times}$) & 0.456 & 0.421 & --- & --- & 0.035 & 0.38 & 63.28 + 4.12 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.464 & 0.289 & --- & --- & 0.174 & 0.82 & 63.28 + 28.75 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA) & 0.562 & 0.527 & --- & --- & 0.035 & 0.54 & 63.28 + 4.12 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)    & 0.567 & 0.532 & --- & --- & 0.035 & 0.42 & 63.28 + 4.12 \\
+      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 1.428 & 0.742 & --- & --- & 0.686 & 0.72 & 253.12 + 110.68 \\
+      & $4\times$ MSAA (Pooled, Mitch.)     & 1.514 & 1.476 & ---   & ---   & 0.035 & 2.88 & 73.17 + 0.00 \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{$2560\times 1440$\\Portrait (M1)}}
+      & $1\times$ Trilinear                 & 0.172 & 0.111 & ---   & ---   & 0.061 & 0.71 & 0.00 + 13.32 \\
+      & $16\times$ HW Aniso                 & 0.173 & 0.113 & ---   & ---   & 0.060 & 0.75 & 0.00 + 13.32 \\
+      & $8\times$ HW Aniso                  & 0.174 & 0.113 & ---   & ---   & 0.060 & 0.70 & 0.00 + 13.32 \\
+      & $1\times$ EWA-Only                  & 0.309 & 0.248 & ---   & ---   & 0.062 & 0.53 & 0.00 + 13.32 \\
+      & $8\times$ Aniso + FXAA$^\parallel$  & 0.315 & 0.116 & ---   & ---   & 0.199 & 0.84 & 14.06 + 13.32 \\
+      & SMAA $1\times$                      & 0.400 & 0.104 & ---   & ---   & 0.295 & 0.84 & 21.09 + 13.32 \\
+      & $4\times$ MSAA (Atlas-Mask)         & 0.413 & 0.351 & ---   & ---   & 0.061 & 0.45 & 112.50 + 8.23 \\
+      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.552} & 0.259 & 0.035 & 0.168 & 0.089 & 1.05 & \textbf{56.39 + 13.32} \\
+      & $4\times$ MSAA (Crop PS, $\Delta\text{LOD}{=}{-}1$, $16{\times}$) & 0.645 & 0.584 & --- & --- & 0.061 & 0.49 & 37.62 + 8.23 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $16{\times}$) & 0.712 & 0.651 & --- & --- & 0.061 & 0.53 & 112.50 + 8.23 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.725 & 0.424 & --- & --- & 0.301 & 0.78 & 112.50 + 50.04 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA) & 0.830 & 0.768 & --- & --- & 0.061 & 0.48 & 112.50 + 8.23 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)    & 0.885 & 0.823 & --- & --- & 0.061 & 0.44 & 112.50 + 8.23 \\
+      & $4\times$ MSAA (Pooled, Mitch.)     & 2.330 & 2.264 & ---   & ---   & 0.061 & 2.60 & 130.08 + 0.00 \\
+      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 2.516 & 1.290 & --- & --- & 1.227 & 1.56 & 450.00 + 164.00 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[t!]
+  \centering
+  \addtocounter{table}{-1}
+  \renewcommand{\theHtable}{\arabic{table}.continued}
+  \caption{(Continued) Resident GPU timings, CPU command recording, and \textit{Aux + Mask VRAM} for $4$K portrait and same-framing $1080$p foreground overlay ($256{\times}576 = 7.1\%$ viewport).}
+  \label{tab:perf_cont}
+  \scriptsize
+  \setlength{\tabcolsep}{2.3pt}
+  \renewcommand{\arraystretch}{0.86}
+  \setlength{\aboverulesep}{0.25ex}
+  \setlength{\belowrulesep}{0.25ex}
+  \makebox[\textwidth][c]{\begin{tabular}{@{}llrrrrrrr@{}}
+    \toprule
+    \textbf{Resolution / Framing} & \textbf{Method} & \shortstack[r]{\textbf{GPU}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Pass 1}\\\textbf{/ Base}} & \textbf{Classify} & \shortstack[r]{\textbf{Sparse}\\\textbf{Draws}} & \shortstack[r]{\textbf{Resolve}\\\textbf{/ Blit}} & \shortstack[r]{\textbf{CPU Rec.}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Aux + Mask}\\\textbf{(MiB)}} \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{$3840\times 2160$\\($4$K, Portrait)}}
+      & $1\times$ Trilinear                 & 0.397 & 0.265 & ---   & ---   & 0.132 & 1.41 & 0.00 + 28.75 \\
+      & $16\times$ HW Aniso                 & 0.417 & 0.283 & ---   & ---   & 0.134 & 1.06 & 0.00 + 28.75 \\
+      & $8\times$ HW Aniso                  & 0.420 & 0.288 & ---   & ---   & 0.132 & 1.48 & 0.00 + 28.75 \\
+      & $1\times$ EWA-Only                  & 0.535 & 0.401 & ---   & ---   & 0.134 & 0.80 & 0.00 + 28.75 \\
+      & $8\times$ Aniso + FXAA$^\parallel$  & 0.708 & 0.283 & ---   & ---   & 0.424 & 0.97 & 31.64 + 28.75 \\
+      & $4\times$ MSAA (Atlas-Mask)         & 0.896 & 0.761 & ---   & ---   & 0.135 & 0.44 & 253.12 + 18.04 \\
+      & SMAA $1\times$                      & 0.897 & 0.282 & ---   & ---   & 0.614 & 1.01 & 47.46 + 28.75 \\
+      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.977} & 0.444 & 0.076 & 0.264 & 0.193 & 1.23 & \textbf{120.94 + 28.75} \\
+      & $4\times$ MSAA (Crop PS, $\Delta\text{LOD}{=}{-}1$, $16{\times}$) & 1.359 & 1.226 & --- & --- & 0.133 & 0.68 & 79.38 + 18.04 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 1.468 & 0.765 & --- & --- & 0.702 & 0.74 & 253.12 + 110.68 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $16{\times}$) & 1.520 & 1.385 & --- & --- & 0.135 & 0.50 & 253.12 + 18.04 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA) & 1.695 & 1.559 & --- & --- & 0.135 & 0.51 & 253.12 + 18.04 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)    & 1.949 & 1.814 & --- & --- & 0.135 & 0.39 & 253.12 + 18.04 \\
+      & $4\times$ MSAA (Pooled, Mitch.)     & 5.044 & 4.909 & ---   & --- & 0.135 & 3.11 & 292.68 + 0.00 \\
+      & $4{\times}4$ SSAA ($16$-spp, Bilin.)$^\dagger$ & 5.654 & 2.891 & --- & --- & 2.765 & 0.95 & 1012.50 + 489.91 \\
+    \midrule
+    \multicolumn{9}{@{}l}{\textit{Same-Framing $1080$p Foreground Overlay Study ($1920\times 1080$, \textbf{M1} occupying $256{\times}576 = 7.1\%$ viewport)}} \\
+    \midrule
+    \multirow{14}{*}{\shortstack[l]{$1920\times 1080$\\Overlay (M1)}}
+      & $1\times$ Trilinear                 & 0.051 & 0.017 & ---   & ---   & 0.034 & 0.60 & 0.00 + 2.52 \\
+      & $8\times$ HW Aniso                  & 0.051 & 0.018 & ---   & ---   & 0.034 & 0.66 & 0.00 + 2.52 \\
+      & $16\times$ HW Aniso                 & 0.052 & 0.018 & ---   & ---   & 0.034 & 0.56 & 0.00 + 2.52 \\
+      & $1\times$ EWA-Only                  & 0.062 & 0.028 & ---   & ---   & 0.034 & 0.70 & 0.00 + 2.52 \\
+      & \textbf{CESAA Cropped (MSAA4x)}     & \textbf{0.107} & 0.032 & 0.006 & 0.033 & 0.037 & 0.82 & \textbf{12.97 + 2.52} \\
+      & $4\times$ MSAA (Crop Color+Atlas)   & 0.109 & 0.076 & ---   & ---   & 0.034 & 0.71 & 4.50 + 0.85 \\
+      & $4\times$ MSAA (Crop PS, $\Delta\text{LOD}{=}{-}1$, $16{\times}$) & 0.119 & 0.085 & --- & --- & 0.034 & 0.62 & 4.50 + 0.85 \\
+      & $8\times$ Aniso + FXAA$^\parallel$  & 0.125 & 0.018 & ---   & ---   & 0.108 & 0.61 & 7.91 + 2.52 \\
+      & CESAA Cropped (4-Tap Var.)          & 0.129 & 0.032 & 0.006 & 0.052 & 0.040 & 1.93 & 12.55 + 2.52 \\
+      & $4\times$ MSAA (Atlas-Mask Full)    & 0.165 & 0.130 & ---   & ---   & 0.034 & 0.42 & 63.28 + 0.85 \\
+      & SMAA $1\times$                      & 0.168 & 0.018 & ---   & ---   & 0.151 & 0.59 & 11.87 + 2.52 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.216 & 0.043 & ---   & ---   & 0.173 & 0.63 & 63.28 + 9.84 \\
+      & $4\times$ MSAA (Crop Color+Pool)    & 0.528 & 0.494 & ---   & ---   & 0.034 & 2.51 & 5.20 + 0.00 \\
+      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 0.825 & 0.144 & ---  & ---   & 0.681 & 0.70 & 253.12 + 37.12 \\
+    \bottomrule
+  \end{tabular}}
+  \par\vspace{3pt}\raggedright\scriptsize $^\parallel$FXAA~3.11 uses an internal $4$\,B/px \texttt{RGBA8} staging buffer ($3.52$, $7.91$, $14.06$, and $31.64$\,MiB from $720$p to $4$K) reported alongside SMAA~$1\times$'s $6$\,B/px scratch. CESAA IQR across $720$p--$4$K is $0.0086$, $0.0074$, $0.0060$, and $0.0029$\,ms (sub-$0.17$\,ms $720$p WDDM jitter yields a $0.010$--$0.012$\,ms offset vs.\ Table~\ref{tab:local_ablation}). $^\dagger$At $4$K, $4{\times}4$ SSAA ($5.654$\,ms, IQR $0.2699$\,ms) consumes $1.47$\,GiB ($1012.50 + 489.91$\,MiB) Aux+Mask VRAM vs.\ CESAA's $120.94 + 28.75$\,MiB ($5.79\times$ speedup, $10.04\times$ less total Aux+Mask VRAM). Symmetric \texttt{MeshBatching::Exact} CPU recording (\textit{CPU / GPU ms}) spans: $16{\times}$ HW Aniso ($0.77/0.054$, $0.62/0.098$, $0.65/0.167$, $0.90/0.420$), SMAA~$1\times$ ($1.20/0.125$, $0.58/0.253$, $0.72/0.395$, $0.80/0.897$), $2{\times}2$ SSAA ($0.83/0.185$, $0.73/0.455$, $1.37/0.722$, $0.73/1.447$), and CESAA ($1.14/0.161$, $0.88/0.410$, $0.92/0.549$, $0.89/0.965$) across $720$p--$4$K.
+\end{table}
+
+\begin{figure}[t!]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      scale only axis,
+      width=0.60\textwidth,
+      height=5.60cm,
+      xmin=0.85, xmax=4.18,
+      clip=false,
+      xlabel={Viewport Resolution (Portrait Framing)},
+      ylabel={Median GPU Time (ms, log$_2$ scale)},
+      xtick={1,2,3,4},
+      xticklabels={720p, 1080p, 1440p, 4K},
+      ymode=log,
+      log basis y=2,
+      ymin=0.04, ymax=11.5,
+      ytick={0.0625,0.125,0.25,0.5,1,2,4,8},
+      yticklabels={0.06,0.13,0.25,0.5,1,2,4,8},
+      grid=both,
+      grid style={line width=.1pt, draw=gray!20},
+      major grid style={line width=.2pt, draw=gray!45},
+      legend to name=perflegend,
+      legend style={font=\tiny, inner sep=1.4pt, column sep=2.5pt, draw=black!40, fill=white, legend columns=3},
+      tick label style={font=\scriptsize},
+      label style={font=\footnotesize},
+    ]
+      \addplot[color=gray!80, mark=square*, thick] coordinates {(1,0.047) (2,0.120) (3,0.172) (4,0.397)};
+      \addlegendentry{$1\times$ Tri.}
+      \addplot[color=brown!85!black, mark=diamond*, thick] coordinates {(1,0.128) (2,0.268) (3,0.413) (4,0.896)};
+      \addlegendentry{MSAA (Atlas)}
+      \addplot[color=orange!80!black, mark=triangle*, thick] coordinates {(1,0.145) (2,0.269) (3,0.400) (4,0.897)};
+      \addlegendentry{SMAA $1\times$}
+      \addplot[color=blue!75!black, mark=*, very thick] coordinates {(1,0.156) (2,0.419) (3,0.552) (4,0.977)};
+      \addlegendentry{\textbf{CESAA (MSAA4x)}}
+      \addplot[color=purple!70!black, mark=o, dashed, thick] coordinates {(1,0.184) (2,0.464) (3,0.725) (4,1.468)};
+      \addlegendentry{$2{\times}2$ SSAA}
+      \addplot[color=teal!80!black, mark=star, thick] coordinates {(1,0.203) (2,0.456) (3,0.712) (4,1.520)};
+      \addlegendentry{MSAA (PS, $16\times$)}
+      \addplot[color=olive!80!black, mark=triangle, thick] coordinates {(1,0.326) (2,0.562) (3,0.830) (4,1.695)};
+      \addlegendentry{MSAA (PS+EWA)}
+      \addplot[color=cyan!65!black, mark=pentagon*, thick] coordinates {(1,0.860) (2,1.514) (3,2.330) (4,5.044)};
+      \addlegendentry{MSAA (Pool)}
+      \addplot[color=red!75!black, mark=x, thick] coordinates {(1,0.731) (2,1.428) (3,2.516) (4,5.654)};
+      \addlegendentry{$4{\times}4$ SSAA}
+
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=red!75!black] (lblSs4) at (axis cs:4.36, 7.6) {5.65\,ms ($4{\times}4$)};
+      \draw[red!75!black, thin] (axis cs:4,5.654) -- (axis cs:4.24,5.654) -- (lblSs4.west);
+
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=cyan!65!black] (lblPool) at (axis cs:4.36, 4.1) {5.04\,ms (Pool)};
+      \draw[cyan!65!black, thin] (axis cs:4,5.044) -- (axis cs:4.24,5.044) -- (lblPool.west);
+
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=olive!80!black] (lblEwa) at (axis cs:4.36, 2.35) {1.70\,ms (PS+EWA)};
+      \draw[olive!80!black, thin] (axis cs:4,1.695) -- (axis cs:4.24,1.695) -- (lblEwa.west);
+
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=purple!70!black] (lblSs) at (axis cs:4.36, 1.48) {1.47--1.52\,ms ($2{\times}2$/$16{\times}$)};
+      \draw[purple!70!black, thin] (axis cs:4,1.494) -- (lblSs.west);
+
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=blue!75!black] (lblCesaa) at (axis cs:4.36, 0.99) {\textbf{0.98\,ms (CESAA)}};
+      \draw[blue!75!black, thin] (axis cs:4,0.977) -- (lblCesaa.west);
+
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=orange!80!black] (lblAt) at (axis cs:4.36, 0.61) {0.90\,ms (Atlas/SMAA)};
+      \draw[orange!80!black, thin] (axis cs:4,0.896) -- (axis cs:4.24,0.896) -- (lblAt.west);
+
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=gray!75!black] (lblTri) at (axis cs:4.36, 0.38) {0.40\,ms ($1\times$ Tri)};
+      \draw[gray!75!black, thin] (axis cs:4,0.397) -- (lblTri.west);
+    \end{axis}
+    \node[anchor=south, yshift=4pt] at (current bounding box.north) {\pgfplotslegendfromname{perflegend}};
+  \end{tikzpicture}
+  \caption{GPU timestamp scaling on \textbf{M1} (\texttt{RGBA16F}, NVIDIA RTX~5060 $8$\,GiB VRAM, canonical stabilized session, $240$/$120$ frames) on a continuous $\log_2$ axis. At $4$K, unified single-pass CESAA completes in $0.977$\,ms ($120.94 + 28.75$\,MiB via cropped $4\times$ MSAA + \textit{FusedResolve}), running $5.16\times$ faster than Pooled $4\times$ MSAA ($5.044$\,ms), $1.73\times$ faster than per-sample EWA $4\times$ MSAA ($1.695$\,ms), $1.56\times$ faster than full-frame PS $16\times$-Aniso MSAA ($1.520$\,ms, $2.09\times$ less Aux VRAM), $1.50\times$ faster than hardware bilinear $2{\times}2$ SSAA ($4$-spp, $1.468$\,ms), and $1.39\times$ faster than symmetrically cropped PS $16\times$ MSAA ($1.359$\,ms, $79.38 + 18.04$\,MiB), while outrunning hardware bilinear $4{\times}4$ SSAA ($5.654$\,ms, $1.47$\,GiB) by $5.79\times$.}
+  \label{fig:perf_scaling}
+\end{figure}
+
+\begin{table}[t!]
+  \centering
+  \caption{Multi-rig Pass~2 scaling ($1920\times 1080$ \texttt{RGBA16F}, RTX~5060 Vulkan, same optimized harness) stacking $1$--$6$ complete $335$-mesh \textbf{M1} character rigs across the viewport. Under \textsc{Msaa4xSinglePass}, CESAA scales across $3.83\%$--$18.20\%$ sparse coverage ($31.4\%$--$96.7\%$ crop), crossing the $77.8\%$ Vulkan Aux VRAM break-even against full-frame $4\times$ MSAA ($63.28 + 4.12$--$30.00$\,MiB) and hardware bilinear $2{\times}2$ SSAA ($63.28 + 28.75$--$207.98$\,MiB) between $2$ and $4$ stacked rigs while cutting total Aux+Mask VRAM $2.17\times$ vs.\ $2{\times}2$ SSAA at $6$ rigs ($124.73$ vs.\ $271.26$\,MiB).}
+  \label{tab:sparsity_curve}
+  \scriptsize
+  \setlength{\tabcolsep}{1.8pt}
+  
+  \begin{tabular}{@{}rrrrrrrr@{}}
+    \toprule
+    \textbf{Rigs} & \shortstack[r]{\textbf{Sparse}\\\textbf{(\%)}} & \shortstack[r]{\textbf{Crop}\\\textbf{(\%)}} & \shortstack[r]{\textbf{4$\times$ MSAA}\\\textbf{(Atlas, ms)}} & \shortstack[r]{\textbf{SMAA}\\\textbf{1$\times$ (ms)}} & \shortstack[r]{\textbf{CESAA}\\\textbf{(ms)}} & \shortstack[r]{\textbf{2$\times$2 SSAA}\\\textbf{(4-spp, ms)}} & \shortstack[r]{\textbf{CESAA Aux+Mask}\\\textbf{(MiB)}} \\
+    \midrule
+    1 &  3.83\% & 31.4\% & 0.270 & 0.259 & \textbf{0.422} & 0.464 & 30.23 + 7.25 \\
+    2 &  7.67\% & 75.3\% & 0.425 & 0.353 & 0.810 & \textbf{0.748} & 61.49 + 15.31 \\
+    4 & 14.65\% & 93.3\% & 0.823 & 0.575 & 1.828 & \textbf{1.791} & 74.36 + 34.89 \\
+    6 & 18.20\% & 96.7\% & 1.181 & 0.731 & 2.486 & \textbf{2.419} & 76.73 + 48.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:perf}, Table~\ref{tab:sparsity_curve}, and Fig.~\ref{fig:perf_scaling} summarize clean single-session resident GPU execution times alongside \texttt{wgpu} HAL CPU command recording (see Appendix~\ref{app:alt_4tap} for Table~\ref{tab:rov_sync}'s $4$-tap ROV vs.\ backdrop-copy synchronization study and native D3D12 instancing benchmarks), clarifying CESAA's practical operating envelope:
+\begin{itemize}
+  \item \textbf{High-resolution portrait sweet spot ($1440$p--$4$K).} Under canonical stabilized GPU clocks, unified single-pass cropped $4\times$ MSAA CESAA scales monotonically across $720$p, $1080$p, $1440$p, and $4$K ($0.156 \to 0.419 \to 0.552 \to 0.977$\,ms; \textit{Sparse Draws} $0.061 \to 0.130 \to 0.168 \to 0.264$\,ms). Cropping Pass~2 $4\times$ MSAA + \texttt{Stencil8} targets to \textbf{M1}'s tight $64$\,px-aligned portrait box holds auxiliary VRAM to $16.17$, $30.23$, $56.39$, and $120.94$\,MiB (plus $3.70$--$28.75$\,MiB for the $2$-slot pooled $1\times$ mask atlas) while \textit{FusedResolve} eliminates a separate Pass~2 resolve render pass. CESAA outruns hardware bilinear $2{\times}2$ SSAA ($4$-spp) at every resolution---$0.156$ vs.\ $0.184$\,ms ($720$p), $0.419$ vs.\ $0.464$\,ms ($1080$p), $0.552$ vs.\ $0.725$\,ms ($1440$p), and $0.977$ vs.\ $1.468$\,ms ($4$K) ($1.11\times$--$1.50\times$ faster) at $1.74\times$--$2.09\times$ less auxiliary VRAM---while running $3.61\times$--$5.51\times$ faster than Pooled $4\times$ MSAA ($0.860$--$5.044$\,ms) and $3.41\times$--$5.79\times$ faster than hardware bilinear $4{\times}4$ SSAA ($0.731$--$5.654$\,ms, avoiding $4{\times}4$ SSAA's $1.47$\,GiB $4$K footprint). The absolute GPU time savings become most consequential at $1440$p--$4$K ($0.173$--$0.491$\,ms saved vs.\ $2{\times}2$ SSAA).
+  \item \textbf{Symmetric vs.\ full-frame trade-offs against Per-Sample $4\times$ MSAA.} Against full-frame baselines ($28.12$--$253.12$\,MiB Aux), CESAA leads both decoupled per-sample MSAA variants at every resolution---$1.09\times$--$1.56\times$ faster than $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $16\times$ Aniso) and $1.34\times$--$2.09\times$ faster than $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)---at $1.74\times$--$2.09\times$ less Aux VRAM. When $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $16\times$) applies \emph{identical} $64$\,px-aligned target cropping (\textit{Crop PS}: $0.187$ / $0.416$ / $0.645$ / $1.359$\,ms), CESAA ties within $0.003$\,ms at $1080$p and runs $1.17\times$--$1.39\times$ faster at $720$p, $1440$p, and $4$K while matching \textit{Crop PS} in static ($45.38$ vs.\ $45.38$\,dB) and $30$-frame motion quality ($44.92$ vs.\ $44.92$\,dB, shimmer $7.606$ vs.\ $7.594{\times}10^{-3}$), in exchange for $1.44\times$--$1.52\times$ more Aux VRAM ($16.17$--$120.94$ vs.\ $11.25$--$79.38$\,MiB due to the full-frame Conflict MRT and $4\times$ \texttt{Stencil8}). Replacing hardware resolve in the Vulkan MSAA baselines with custom per-sample linear resolve (Section~\ref{sec:study}) adds a dedicated $0.013$--$0.024$\,ms ($720$p) to $0.082$--$0.210$\,ms ($4$K) resolve pass while eliminating fixed-function resolve writeout, shifting net frame time by only $-0.057$ to $+0.010$\,ms across $720$p--$4$K (in the controlled $4$K run: $0.968$\,ms CESAA vs.\ $1.317$\,ms \textit{Crop PS}, $1.466$\,ms full PS-$16\times$, and $1.951$\,ms PS-EWA; $1.36\times$--$2.02\times$ speedup).
+  \item \textbf{Same-framing $1080$p foreground overlay comparison.} Positioning \textbf{M1} as a broadcast overlay ($256{\times}576 = 7.1\%$ viewport) yields $0.107$\,ms GPU time and $12.97$\,MiB Aux ($15.49$\,MiB total) for CESAA Cropped (\textsc{Msaa4x}), beating the $4$-tap cropped array variant ($0.129$\,ms, $12.55+2.52$\,MiB), cutting full-frame \textsc{Msaa4xSinglePass} auxiliary memory ($79.10$\,MiB at $40$\,B/px) by $83.6\%$, running $2.02\times$ faster than hardware bilinear $2{\times}2$ SSAA ($0.216$\,ms) at $4.88\times$ less Aux VRAM ($12.97$ vs.\ $63.28$\,MiB), outrunning \textit{Crop PS} ($0.119$\,ms), and running $7.71\times$ faster than bilinear $4{\times}4$ SSAA ($0.825$\,ms). When $4\times$ MSAA crops both its color target and mask without per-sample shading (\textit{Cropped Color+Atlas}: $0.109$\,ms, $4.50+0.85$\,MiB), GPU times tie within $0.002$\,ms while Atlas MSAA uses $2.90\times$ less total VRAM ($5.35$ vs.\ $15.49$\,MiB).
+  \item \textbf{Multi-rig sparsity and VRAM break-even.} Stacking $1$--$6$ complete $335$-mesh \textbf{M1} rigs at $1080$p in the same optimized harness (Table~\ref{tab:sparsity_curve}) scales active stencil coverage monotonically ($3.83\% \to 18.20\%$) and crop fraction from $31.4\%$ to $96.7\%$. CESAA outruns hardware bilinear $2{\times}2$ SSAA at $1$ rig ($0.422$ vs.\ $0.464$\,ms, matching Table~\ref{tab:perf}'s $0.419$\,ms within $0.8\%$) and trails $2{\times}2$ SSAA by $2.1\%$--$8.3\%$ at $2$--$6$ full overlapping rigs ($0.810$ / $1.828$ / $2.486$ vs.\ $0.748$ / $1.791$ / $2.419$\,ms). As predicted by Section~\ref{sec:rgss}, CESAA's Aux VRAM crosses the $77.8\%$ break-even against full-frame $4\times$ MSAA / $2{\times}2$ SSAA ($63.28$\,MiB) between $2$ rigs ($61.49$\,MiB at $75.3\%$ crop) and $4$ rigs ($74.36$\,MiB at $93.3\%$ crop), reaching $76.73$\,MiB ($+21.3\%$ Aux vs.\ $4\times$ MSAA) at $6$ stacked rigs while still using $2.17\times$ less total Aux+Mask VRAM than $2{\times}2$ SSAA ($124.73$ vs.\ $271.26$\,MiB).
+  \item \textbf{CPU recording analysis and symmetric \texttt{MeshBatching::Exact} parity.} Inside unbatched Rust \texttt{wgpu}, CESAA's two-pass command stream records in $0.96$--$1.23$\,ms across $720$p--$4$K (vs.\ $0.49$--$0.82$\,ms for single-pass baselines), so at $720$p--$1440$p host CPU dispatch overhead exceeds CESAA's GPU time savings over $2{\times}2$ SSAA or $4\times$ MSAA. Enabling symmetric \texttt{MeshBatching::Exact} across all methods narrows the host gap at $1080$p--$4$K ($0.88$ / $0.92$ / $0.89$\,ms CESAA vs.\ $0.62$ / $0.65$ / $0.90$\,ms for $16\times$ HW Aniso and $0.73$ / $1.37$ / $0.73$\,ms for $2{\times}2$ SSAA; $4$K CESAA matches $16\times$ Aniso CPU recording within $0.01$\,ms while saving $0.50$\,ms GPU vs.\ $2{\times}2$ SSAA). Because CPU recording and resident GPU timestamps are measured separately, they do not directly establish end-to-end frame latency.
+\end{itemize}
+
+\subsection{Reference Convergence, Gamma-Resolve Ablation, and Selection Sensitivity}
+\label{sec:study}
+
+\paragraph{Matched D3D12 reference convergence.}
+To test sensitivity to quadrature density and verify backend consistency on the public benchmark suite, we rendered \textbf{S1}--\textbf{S6} at $1280\times720$ on the same RTX~5060 (driver \texttt{616.92}) using our supplementary Direct3D~12 host. Each midpoint or randomized reference sample re-renders geometry, masks, and compositing with level-zero bilinear sampling, accumulates in FP32, and stores the reference in FP16. Randomized trials draw one uniform pseudorandom offset per stratum of a $16\times16$ grid (shared across the image) across seeds $17$, $29$, $43$, and $71$; the min--max range over seeds quantifies sampling sensitivity, and all compared methods within a trial share the exact same reference.
+
+Five matched full-shading controls run the sample-rate shader with all stencil bits enabled and use the identical linear resolve and sample-position mask lookup as the sparse path: $8\times$ anisotropy at bias $0$ or $-1$, $16\times$ at $-1$, and EWA with trilinear taps at $0$ or $-1$. Table~\ref{tab:study} reports CESAA minus the highest-PSNR-W full control at each reference. Relative to $64$\,spp, tightening the reference to $1024$\,spp shifts the \textbf{S1} margin by $0.29$\,dB---large enough to matter in close comparisons---while full per-sample shading leads CESAA on all six public fixtures across every tested reference density ($44.0232$ vs.\ $44.8795$\,dB on \textbf{S6} at $4096$\,spp, both within $0.001$\,dB of $1024$\,spp).
+
+\begin{table}[tb]
+\centering
+\caption{D3D12 PSNR-W in dB. The first three columns give CESAA minus the best full control at each midpoint density. The fourth gives that difference over randomized 256-spp references. The last two give absolute scores at 1024 spp.}
+\label{tab:study}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & 64 & 256 & 1024 & Random range & CESAA & Full\\
+\midrule
+S1 & $-0.43$ & $-0.20$ & $-0.14$ & $[-0.26,-0.04]$ & 60.22 & 60.36\\
+S2 & $-7.66$ & $-7.69$ & $-7.67$ & $[-7.65,-7.54]$ & 50.01 & 57.67\\
+S3 & $-4.05$ & $-4.10$ & $-4.10$ & $[-4.08,-3.98]$ & 63.72 & 67.82\\
+S4 & $-3.36$ & $-3.41$ & $-3.42$ & $[-3.46,-3.41]$ & 71.40 & 74.82\\
+S5 & $-1.62$ & $-1.58$ & $-1.58$ & $[-1.56,-1.48]$ & 49.68 & 51.26\\
+S6 & $-0.84$ & $-0.85$ & $-0.86$ & $[-0.86,-0.84]$ & 44.02 & 44.88\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Gamma-blended resolve ablation and Vulkan--D3D12 reconciliation.}
+Because production 2D rigs often composite in gamma space (\texttt{BlendColorSpace::Gamma}, as in \textbf{S6} and \textbf{M1}) to match authoring-tool alpha curves, we ran a controlled $2{\times}2$ factorial ablation on Vulkan \textbf{S6} and \textbf{M1} isolating (i) fixed-function hardware MSAA resolve over sRGB-encoded samples followed by a single post-resolve \texttt{srgb\_to\_linear} decode versus custom per-sample linear resolve (decoding each sample to linear \emph{before} averaging, matching CESAA's \textit{FusedResolve}), and (ii) \texttt{@builtin(position)} versus explicit \texttt{@interpolate(perspective, sample)} clip-mask UVs:
+\begin{enumerate}
+  \item \textbf{Linear per-sample resolve eliminates $1.3$--$4.7$\,dB of Jensen darkening.} Averaging four sRGB-encoded MSAA samples before decoding darkens high-contrast edges by Jensen's inequality: under hardware resolve, $81.0\%$ (\textbf{S6}) and $82.7\%$ (\textbf{M1}) of mid-tone opaque edge pixels in per-sample EWA fall below the $64$-spp reference (mean linear bias $-0.0471$ and $-0.0271$), dropping \textbf{S6} per-sample $16\times$ / EWA from $44.89$ / $45.00$\,dB to $43.57$ / $43.63$\,dB ($-1.32$ / $-1.38$\,dB; FLIP $2.57 \to 3.99{\times}10^{-3}$, $+55\%$) and dropping \textbf{M1} per-sample $16\times$ / EWA from $45.38$ / $48.62$\,dB to $43.62$ / $43.90$\,dB ($-1.76$ / $-4.72$\,dB; FLIP $3.59 \to 5.94$ and $2.51 \to 5.82{\times}10^{-3}$, $+65\%$--$+132\%$). Switching to per-sample linear resolve eliminates the darkening bias ($59.3\%$ / $57.1\%$ below ref; mean linear difference $-0.00055$ / $-0.00240$), reconciles Vulkan \textbf{S6} ($43.95$ vs.\ $45.00$\,dB, $-1.05$\,dB) with D3D12 \textbf{S6} ($44.02$ vs.\ $44.88$\,dB, $-0.86$\,dB), and leaves \texttt{Linear}-blended \textbf{S1}--\textbf{S5} unchanged to $0.0000$\,dB---at near-zero net GPU cost ($-0.057$ to $+0.010$\,ms across $720$p--$4$K, Section~\ref{sec:perf}).
+  \item \textbf{Clip-mask coordinate evaluation.} On Vulkan, explicitly passing \texttt{@interpolate(\allowbreak{}perspective, sample)} mask UVs instead of \texttt{@builtin(\allowbreak{}position)} changes PSNR by $0.000$\,dB across all tested methods on \textbf{S6} and \textbf{M1} because Naga and NVIDIA Vulkan already evaluate \texttt{@builtin(\allowbreak{}position)} at the sample location whenever \texttt{@builtin(\allowbreak{}sample\_index)} is bound. Conversely, on D3D12 \textbf{S6}, explicitly forcing pixel-center mask lookup drops full per-sample EWA from $44.88$ to $43.93$\,dB ($-0.95$\,dB), confirming that sample-rate mask evaluation is essential for clipped hierarchies.
+\end{enumerate}
+For practitioners implementing gamma-blended 2D renderers, this ablation yields an immediate rule of thumb: never rely on fixed-function hardware MSAA resolve over gamma-encoded \texttt{RGBA16F} targets; per-sample linear decoding (\textit{FusedResolve} in CESAA or a standalone linear resolve pass) recovers $1.3$--$4.7$\,dB ($36\%$--$57\%$ FLIP reduction) with negligible frame-time overhead.
+
+\paragraph{Selection effectiveness at equal pixel budget.}
+To evaluate the stencil classifier independently of resolve differences, we compute for every pixel the white-composite squared RGB error reduction achieved by replacing Pass~1 with matched full $8\times$ anisotropic MSAA at $\Delta\text{LOD}{=}{-}1$. Given $K$ selected pixels out of $N$, a uniform random subset achieves expected reduction $(K/N)$ times the total reduction, whereas an oracle selects the $K$ largest per-pixel reductions for this two-image splice. All remaining D3D12 metrics use the $1024$-spp midpoint reference, and the \textit{Fixed} column splices the two images offline using the measured stencil (differing from live sparse execution by $<0.001$\,dB on every fixture, though individual sample values can differ). Across all six fixtures (Table~\ref{tab:selection}), CESAA's stencil consistently outperforms equal-area uniform random selection while leaving measurable headroom toward the two-image oracle on \textbf{S2}--\textbf{S6}.
+
+\begin{table}[tb]
+\centering
+\caption{D3D12 selection and boundary evaluation at 1024 spp. FG is the selected percentage among pixels with reference $\alpha>0.01$. The next three columns give PSNR-W in dB. Boundary errors are means in $10^{-3}$ before and after sparse replay.}
+\label{tab:selection}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& FG (\%) & Random & Fixed & Oracle & Before & After\\
+\midrule
+S1 & 99.94 & 42.90 & 60.22 & 60.78 & 10.32 & 1.64\\
+S2 & 63.90 & 41.93 & 50.01 & 55.82 & 10.39 & 6.19\\
+S3 & 5.43 & 60.12 & 63.72 & 68.07 & 3.60 & 1.16\\
+S4 & 18.87 & 64.78 & 71.41 & 79.37 & 1.52 & 0.89\\
+S5 & 21.71 & 46.27 & 49.68 & 53.77 & 4.09 & 3.01\\
+S6 & 11.46 & 37.17 & 44.02 & 46.05 & 39.94 & 20.11\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Cross-boundary residual gradients.}
+Let $\mathcal{B}_s$ collect each horizontal or vertical neighbor pair straddling the stencil boundary ($s(p)\neq s(q)$) exactly once. Using white-composite sRGB residual $e = I - I^{\text{ref}}$, we evaluate
+\[
+ E_{\text{cross}}=\frac{\sum_{(p,q)\in\mathcal{B}_s}
+ \|e(p)-e(q)\|_1}{3|\mathcal{B}_s|}
+\]
+over the identical boundary $\mathcal{B}_s$ before and after sparse replay (Table~\ref{tab:selection}). Sparse replay lowers mean cross-boundary jumps across every fixture; on \textbf{S6} ($29{,}296$ pairs), the $95$th percentile drops from $201.07$ to $91.10$ ($\times 10^{-3}$). Holding selected samples fixed and varying only the exterior Pass~1 filter yields means of $20.105$ (default), $20.149$ (linear mip fraction), $20.105$ ($v_{\text{box}}{=}1/6$), $20.156$ (zero proxy), and $20.766$ (trilinear)---confirming that the default $1/12$ proxy ties $1/6$ here rather than dominating it. Conversely, holding Pass~1 fixed and substituting full anisotropic samples at $\Delta\text{LOD}{=}0$ instead of $-1$ lowers \textbf{S6} PSNR-W from $44.02$ to $43.85$\,dB. On the \textbf{M1} frame ($4.91\%$ viewport, $27.42\%$ foreground, $34{,}947$ boundary pairs at $64$\,spp), CESAA achieves a mean $E_{\text{cross}}$ of $6.78{\times}10^{-3}$ (supplement \texttt{archived\_vulkan.csv} also records $5.20$ and $8.10{\times}10^{-3}$ for hardware-resolved full EWA and full anisotropy, showing that global PSNR and local stencil-boundary smoothness can rank methods differently).
+
+\paragraph{Unclipped HDR highlights.}
+On \textbf{S4}, $36{,}322$ pixels contain at least one linear reference channel exceeding $1.0$. Over these extended-range pixels, premultiplied RGB RMSE before display encoding drops from $2.155$ (Pass~1) to $1.288$ (CESAA) vs.\ $0.332$ (full anisotropic MSAA at $\Delta\text{LOD}{=}{-}1$, in $10^{-3}$), showing that sparse replay substantially reduces highlight error without matching full-frame per-sample shading.
+
+\paragraph{Spatial moment diagnostic.}
+To assess how closely the Pass~1 fractional-LOD proxy matches actual filter second moments, we apply a linearized CPU filter $T$ (omitting quantization and clamping) to coordinate fields $x, y, x^2, y^2$ in base-texel units and compute the central second-moment trace $T(x^2)+T(y^2)-T(x)^2-T(y)^2$. Over $16\times16$ sub-texel offsets at $4{:}1$ isotropic minification, the linear CPU trace spans $3.012$--$4.770$ for box mipmaps and $2.419$--$4.177$ for Mitchell mipmaps, compared against the nominal proxy trace of $1.227$. Signed negative lobes, hardware arithmetic, and nonlinear clamping therefore limit interpreting $v_{\text{box}}{=}1/12$ as an exact physical variance; it functions instead as the continuity-bounded LOD selection proxy analyzed in Section~\ref{sec:ewa}.
+
+\paragraph{Retaining the baseline Pass~1 filter.}
+Guided by the moment diagnostic above, we evaluated phase-corrected major-axis residual variants and an opacity-gated variant (\texttt{alpha50}) across both backends and additional synthetic and character stress poses archived in the supplement (\texttt{supplement/\allowbreak{}experiments/moment\_phase/TRANSFER.md}). Although phase correction improved highly minified hatched textures, it regressed black-background PSNR on \textbf{S1} and introduced small per-pose regressions under the opacity gate while raising median GPU runtime by $2.4$--$6.5\%$ across tested scene groups. We therefore retain the simpler default Pass~1 filter in production and archive \texttt{alpha50} strictly as an experimental option in the supplement.
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\paragraph{Operating Envelope, Close-Up Zoom ($2.75\times$), and When Alternatives Win.}
+Taken together, Sections~\ref{sec:quality}--\ref{sec:study} define CESAA's practical engineering niche on the quality--performance--VRAM Pareto frontier: stateless, single-frame anti-aliasing for minified layered deformable 2D character rigs rendered at high resolutions ($1440$p--$4$K). On \textbf{M1}, CESAA matches full per-sample $16\times$-Aniso $4\times$ MSAA in static portrait ($45.38$ vs.\ $45.38$\,dB, Edge-RMSE $21.53$ vs.\ $21.53{\times}10^{-3}$), $30$-frame motion ($44.92$ vs.\ $44.92$\,dB, shimmer $7.606$ vs.\ $7.594{\times}10^{-3}$), and $2.75\times$ close-up zoom ($1280{\times}720$, $10.76\%$ sparse coverage: CESAA $50.66$\,dB PSNR-W / $49.73$\,dB PSNR-B / $8.19{\times}10^{-3}$ Edge-RMSE in $0.397$\,ms GPU vs.\ linear-resolved per-sample $16\times$-Aniso MSAA $50.71$\,dB / $49.75$\,dB / $8.20{\times}10^{-3}$ in $0.518$\,ms cropped GPU; $+14.08$\,dB above Atlas MSAA's $36.58$\,dB, $+9.48$\,dB above $1\times$ Trilinear's $41.18$\,dB, and $+7.58$\,dB above $1\times$ EWA-Only's $43.08$\,dB), while running $1.36\times$--$1.56\times$ faster than cropped or full-frame per-sample $16\times$ MSAA at $4$K and cutting Aux VRAM $2.09\times$ relative to full-frame MSAA. Conversely, when budgets allow $\sim 2\times$ the GPU time and full-frame Aux VRAM, full per-sample EWA $4\times$ MSAA with linear per-sample resolve reaches the upper $4\times$ quality tier ($48.62$\,dB static, $52.72$\,dB at $2.75\times$ zoom, $48.67$\,dB / $4.815{\times}10^{-3}$ shimmer in $30$-frame motion), while $2{\times}2$ SSAA ($52.91$\,dB at $2.75\times$ zoom, $0.398$\,ms GPU) remains preferable for unminified $1{:}1$ cutouts, clip-mask-dominated geometry (\textbf{S2}--\textbf{S5}), or densely overlapping multi-rig viewports exceeding the $77.8\%$ (\texttt{S8\_UINT}) / $58.3\%$ (\texttt{D24S8}) crop break-even.
+
+\paragraph{Limitations and Open Engineering Boundaries.}
+Four concrete boundaries govern where CESAA should be extended or bypassed:
+\begin{enumerate}
+  \item \textbf{Isoluminant and low-contrast opaque--opaque border blindness.} Both Conflict MRT channel $B$ ($\|\nabla P(y)\|_1 \ge \tau_L$) and Pass~2 curvature $\kappa(\mathbf{p})$ (Eq.~\eqref{eq:curvature}) evaluate scalar perceptual luminance $P(y)$. Inside strictly opaque interiors ($\Delta\alpha = 0$)---including hard intersections between two unfeathered opaque polygons writing $K_A{=}1$ ($\text{oq} = \text{true}$)---isoluminant color borders and low-contrast borders with $|\Delta P(y)| < \tau_\kappa = 0.14$ remain at $1\times$ Pass~1 EWA filtering; adding a perceptual opponent-color chroma term or polygon-ID edge bit is a direct drop-in extension.
+  \item \textbf{$1\times$ screen-space clip-mask resolution ceiling.} Rasterizing the shared $(W_m, H_m)$ clip-mask atlas at $1\times$ viewport resolution prevents geometric subpixel refinement along thin curved mask boundaries, contributing to \textbf{S4} residual error (whereas \textbf{S3} has no clip mask and tests geometry and stencil selection directly). Full per-sample shading leads on both fixtures across Vulkan and D3D12.
+  \item \textbf{Single desktop IMR validation and Vulkan stencil contracts.} All timings target a single discrete desktop IMR GPU (NVIDIA GeForce RTX~5060 via Vulkan~1.4 / Rust \texttt{wgpu} and native Direct3D~12); extending empirical validation to AMD RDNA, Intel Arc, and mobile Tile-Based Deferred Rendering (TBDR) GPUs remains important future work, as ROV interlocks, hardware aniso heuristics, and tile-memory traffic differ across vendors. On Vulkan, portable hosts must query \texttt{standardSampleLocations == VK\_TRUE} and \texttt{vkGetPhysicalDeviceFormatProperties} for \texttt{VK\_FORMAT\_S8\_UINT} (\texttt{VK\_FORMAT\_\allowbreak FEATURE\_DEPTH\_\allowbreak STENCIL\_\allowbreak ATTACHMENT\_BIT}), falling back to \texttt{D24S8} ($58.3\%$ crop break-even) when standalone stencil attachments are unsupported, and to Appendix~\ref{app:alt_4tap}'s $4$-tap RGSS array if hardware MSAA sample positions are non-standard. On mobile TBDR GPUs, keeping Pass~2 in a single $4\times$ MSAA render pass avoids $4$-pass array traffic, though storing Conflict MRT and reading resolved samples outside the tile incurs external memory bandwidth unless fused via framebuffer fetch/subpass input.
+  \item \textbf{Host CPU overhead, lossy compression, and statelessness.} Two-pass CPU command encoding can exceed GPU savings at lower resolutions ($720$p--$1080$p), and our D3D12 microbenchmark isolates submission structure rather than full rig draw state. Lossy block texture compression can violate the encode-time premultiplied coverage invariant ($c_{\text{dec}} \le \alpha_{\text{dec}}$). Finally, CESAA stores no temporal history, avoiding ghosting at the cost of foregoing multi-frame sample accumulation.
+\end{enumerate}
+
+\paragraph*{Reproducibility, Asset Licensing, and Supplemental Archive.}
+The MIT-licensed supplemental archive (available at \url{https://github.com/sena-nana/CESAA}, and bundled as arXiv ancillary files under \texttt{anc/} and as the JCGT supplemental archive) includes production HLSL shaders, a native Direct3D~12 host, NumPy reference code, result CSVs, and the $30$-frame comparison video. The native D3D12 host generates \textbf{S1}--\textbf{S6}, evaluates all matched full-rate baselines and both CESAA Pass~2 architectures, and executes the synthetic submission test, while the Python demo implements a separate CPU reference using EWA for RGSS replay. The internal Vulkan harness and licensed \textbf{M1} character assets cannot be redistributed; only summary statistics are included for \textbf{M1}, so public artifacts cannot independently reproduce \textbf{M1} timings or reference convergence.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented CESAA, a stateless, single-frame hybrid anti-aliasing pipeline for layered deformable 2D mesh rigs combining continuity-bounded fractional-LOD EWA pre-filtering, an occlusion-resetting Conflict MRT, and a single cropped $4\times$ MSAA sparse replay with linear per-sample \textit{FusedResolve}. Across six public Direct3D~12 fixtures ($1024$-spp reference) and matched linear-resolve Vulkan evaluation across all seven scenes (\textbf{S1}--\textbf{S6} and production character rig \textbf{M1}, verified with official LDR-FLIP and $256$-spp convergence on \textbf{M1}), both backends agree cleanly on the quality--cost Pareto frontier. On \textbf{M1}, CESAA shades only $4.91\%$ of pixels at $4\times$ rate yet delivers $+7.49$\,dB / $-43.5\%$ FLIP over Atlas MSAA and $+8.62$\,dB / $-45.6\%$ FLIP over SMAA~$1\times$, virtually matching full per-sample $16\times$-Aniso $4\times$ MSAA across static ($45.38$ vs.\ $45.38$\,dB), $2.75\times$ close-up ($50.66$ vs.\ $50.71$\,dB), and $30$-frame motion ($44.92$ vs.\ $44.92$\,dB; shimmer $7.606$ vs.\ $7.594{\times}10^{-3}$). At $1440$p--$4$K, CESAA scales monotonically from $0.552$ to $0.977$\,ms ($0.156$--$0.977$\,ms across $720$p--$4$K), outrunning $2{\times}2$ SSAA and both cropped and full-frame per-sample $16\times$ MSAA ($1.36\times$--$1.56\times$ at $4$K) while using $2.09\times$ less auxiliary VRAM than full-frame MSAA. Full per-sample EWA $4\times$ MSAA sets the higher-cost quality ceiling ($48.62$\,dB static, $48.67$\,dB / $4.815{\times}10^{-3}$ shimmer in motion) at $\sim 1.7\times$--$2.0\times$ higher $4$K GPU time, and our $2{\times}2$ resolve ablation demonstrates that linear per-sample decoding avoids $1.3$--$4.7$\,dB ($36\%$--$57\%$ FLIP) of gamma-resolve darkening at near-zero net GPU cost. End-to-end host+GPU latency optimization and cross-vendor/TBDR validation remain priority directions for future work.
+
+\appendix
+\section{Deterministic Procedural Benchmarks (S1--S6 \& M1 Sync Variants)}
+\label{app:benchmarks}
+
+To describe our non-character stress tests alongside production rig synchronization variants, we specify the geometry, procedural atlas synthesis, and compositing configurations of scenes \textbf{S1}--\textbf{S6}, \textbf{M1-Std}, and \textbf{M1-Screen}. Procedural atlases are pre-integrated via stratified sub-texel supersampling into linear premultiplied mipmap pyramids.
+
+\paragraph*{S1: Radial Lineart.}
+A single $16{\times}16$ warped grid mesh covering $[-0.52, 0.52]\times[-0.82, 0.82]$ in a $1280{\times}720$ viewport samples a $1024{\times}1024$ procedural atlas pre-integrated via $4{\times}4$ supersampling containing nested circular strokes ($485$-px outer radius, $56$-px ring pitch) and $24$ radial spokes at $0.95$\,px stroke half-width ($5.39\%$ sparse px).
+
+\paragraph*{S2: Anisotropic Warp.}
+A single non-linearly sheared trapezoidal mesh ($20{\times}20$ subdivisions) samples a $512{\times}512$ split atlas storing a $96{\times}96$ high-contrast checkerboard for $v < 0.45$ above dense diagonal stripes $\sin((u+v)\cdot 90\cdot 2\pi)$ ($90$ cycles/axis) for $v \ge 0.45$, imposing strong anisotropic foreshortening gradients alongside crisp opaque polygon edges.
+
+\paragraph*{S3 and S3-Stripe: Layered Overlap.}
+Using a $512{\times}512$ procedural atlas, three overlapping solid-filled smooth oval discs ($8{\times}8$ grids) sit at middle depth beneath a bundle of eight translucent curved ribbons ($12{\times}16$ grids, opacity $0.78$) passing partially behind and across the opaque foreground discs, isolating $A{=}1$ foreground conflict reset and translucent conflict preservation; for Table~\ref{tab:local_ablation}'s boundary-curvature and opaque-reset sensitivity ablation (\textbf{S3-Stripe}), the $v < 0.48$ opaque disc atlas region is overwritten with high-contrast diagonal stripes defined by $\sin((u+v)\cdot 32) > 0$.
+
+\paragraph*{S4 and S4-Adv: Mask \& Blend.}
+Using a $512{\times}512$ procedural atlas, a clipping silhouette (\texttt{mask\_iris}) constrains concentric disc layers: an opaque body (\texttt{iris\_body}), a Multiply shading ring (\texttt{iris\_shadow}, opacity $0.45$), and an extended-range linear HDR additive glow stroke (\texttt{hdr\_glow}, opacity $0.85$) summing over \texttt{iris\_body} to $(r,g,b) \approx (1.63, 1.36, 0.70)$ against unit alpha ($\max(r,g,b)-\alpha \approx 0.63$), directly testing Eq.~\eqref{eq:premul_split}, Eq.~\eqref{eq:hdr_luma}, and ROV vs.\ backdrop-copy synchronization. \textbf{S4} leaves \texttt{iris\_shadow} on fixed-function hardware blending, whereas \textbf{S4-Adv} marks it with an explicit synchronized advanced blend state (\texttt{Advanced \{color: Multiply, alpha: Over\}}) forcing programmable ROV or backdrop-copy read-modify-write synchronization.
+
+\paragraph*{S5: Clockwork \& Botanical.}
+A self-contained procedural multi-layer rig using a $2048{\times}2048$ four-quadrant atlas: one background mechanical gear plus three independently rotated and warped gears, three botanical silhouette clip masks, $72$ warped layered petals across three concentric rings mixing Normal, Clipped Multiply, and Additive HDR rim glow blends, and six smooth opaque central jewel badges that exercise $A{=}1$ opaque-occluder clearing ($13.80\%$ sparse stencil coverage at $720$p).
+
+\paragraph*{S6: Minified Cel Emblem.}
+An open-source procedural multi-layer rig reproducing minified cel-shaded artwork without closed-source character assets: a smooth dark charcoal-indigo cloak mesh sampled from a $2048{\times}2048$ procedural atlas at $\sim 6{:}1$ minification, layered beneath $24$ curved ivory trim ribbons, $2$ wing silhouette clip masks, and a central crest mask arranged in strictly ascending \texttt{render\_order} ($46$ drawables total; $2.22\%$ sparse coverage at $720$p).
+
+\begin{table}[t!]
+  \centering
+  \caption{Non-linear blend synchronization study ($1920\times 1080$, Gamma \texttt{RGBA8}, RTX~5060 Vulkan with \texttt{VK\_EXT\_fragment\_shader\_interlock}, canonical warmed session) isolating the $4$-tap RGSS array variant to compare hardware Rasterizer-Ordered Views (ROV) against scissored backdrop copies across \textbf{S4-Adv} ($1$ Pass~1 copy + $4$ Pass~2 subpixel copies = $5$ total copies), \textbf{M1-Std} ($17$ fixed-function Multiply layers, $12$ active in frame~$0$), and \textbf{M1-Screen} ($17$ Multiply drawables converted to Screen with $12$ active in frame~$0$, exceeding the $8$-copy cap without ROV and triggering Pass~1 \texttt{EwaOnly} fallback).}
+  \label{tab:rov_sync}
+  \scriptsize
+  \setlength{\tabcolsep}{2.1pt}
+  \makebox[\textwidth][c]{\begin{tabular}{@{}llrrrrrrrrr@{}}
+    \toprule
+    \textbf{Scene} & \textbf{Sync Path} & \shortstack[r]{\textbf{GPU}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Pass 1}\\\textbf{/ Base}} & \textbf{Classify} & \shortstack[r]{\textbf{Sparse}\\\textbf{Draws}} & \shortstack[r]{\textbf{Resolve}\\\textbf{/ Blit}} & \shortstack[r]{\textbf{CPU Rec.}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Copies}} & \shortstack[r]{\textbf{Aux + Mask + Copy}\\\textbf{(MiB)}} \\
+    \midrule
+    S4-Adv (Adv. Mult)   & CESAA (ROV enabled)        & 0.256 & 0.073 & 0.021 & 0.138 & 0.023 & 0.56 & 0  & 19.78 + 1.77 + 0.00 \\
+    S4-Adv (Adv. Mult)   & \textbf{CESAA (Backdrop Copy)} & \textbf{0.187} & 0.065 & 0.021 & 0.078 & 0.023 & 0.59 & 5  & 17.80 + 1.77 + 15.82 \\
+    M1-Std (ROP Mult)    & \textbf{CESAA (ROV enabled)} & \textbf{0.549} & 0.203 & 0.025 & 0.293 & 0.028 & 2.03 & 0  & 17.80 + 7.25 + 0.00 \\
+    M1-Std (ROP Mult)    & CESAA (Backdrop Copy)      & 0.659 & 0.211 & 0.025 & 0.395 & 0.028 & 2.44 & 0  & 17.80 + 7.25 + 0.00 \\
+    M1-Screen (17 Screen)& \textbf{CESAA (ROV enabled)}$^\ddagger$ & \textbf{0.938} & 0.274 & 0.025 & 0.612 & 0.027 & 3.99 & 0  & 19.78 + 7.25 + 0.00 \\
+    M1-Screen (17 Screen)& CESAA (Backdrop Copy)$^\ddagger$      & 0.307 & 0.286 & ---   & ---   & 0.021 & 1.36 & 12 & 0.00 + 7.25 + 15.82 \\
+    \bottomrule
+  \end{tabular}}
+  \par\smallskip\raggedright\scriptsize $^\ddagger$In $1080$p Gamma \texttt{RGBA8} mode ($9$\,B/px = $17.80$\,MiB base sparse Aux), enabling ROV without a bound color render target adds a $+1$\,B/px ($+1.98$\,MiB) \texttt{R8Unorm} dummy rasterization attachment (\texttt{RovDummyTarget}, \texttt{ColorWrites::empty()}, \texttt{StoreOp::Discard}), explaining the exact $19.78$\,MiB Aux total on \textbf{S4-Adv} and \textbf{M1-Screen} ROV. Under Backdrop Copy, the $15.82$\,MiB copy budget comprises two persistent $1080$p \texttt{RGBA8} ($4$\,B/px = $7.91$\,MiB each) copy-pool slots; on \textbf{M1-Screen}, Pass~1 emits $12 > 8$ scissored blend-copy barriers across the $12$ visible Screen layers, tripping the $8$-copy cap so Pass~2 sparse RGSS is bypassed via Pass~1 \texttt{EwaOnly} ($0.00$\,MiB sparse Aux).
+\end{table}
+
+\paragraph*{M1-Std and M1-Screen: Production Blend Synchronization.}
+In Appendix~\ref{app:alt_4tap} (Table~\ref{tab:rov_sync}), \textbf{M1-Std} evaluates \textbf{M1}'s default $335$-drawable composition ($315$ Normal, $17$ fixed-function hardware Multiply with $12$ active in frame~$0$, and $3$ Additive), whereas \textbf{M1-Screen} converts all $17$ Multiply drawables to \texttt{Advanced \{color: Screen, alpha: Over\}}, yielding $12$ active Screen drawables in frame~$0$.
+
+\section{Alternative 4-Tap RGSS Array, ROV Interlock, and D3D12 Instancing}
+\label{app:alt_4tap}
+
+When target platforms lack hardware $4\times$ MSAA rotated sample locations (\texttt{standard\allowbreak{}Sample\allowbreak{}Locations == VK\_FALSE}) or require programmable Rasterizer-Ordered Views (ROV) image storage locks or explicit slice arrays (\texttt{SV\_\allowbreak{}RenderTarget\allowbreak{}ArrayIndex}), CESAA supports an optional $4$-tap RGSS Pass~2 architecture sharing the identical Pass~1 Calibrated-EWA and Conflict MRT stages.
+
+\paragraph{Explicit Subpixel RGSS Replay and Coordinate Conventions.}
+For subpixel pass $k \in \{0, 1, 2, 3\}$ with offset $\boldsymbol{\delta}_k \in \mathcal{D}_{\text{RGSS}}$, vertex positions shift in NDC by $(+2\delta_{k,x}/W_{\text{vp}},\, -2\delta_{k,y}/H_{\text{vp}})$ under the Y-up NDC convention (Direct3D~12, OpenGL, and \texttt{wgpu}), negating Y to $+2\delta_{k,y}/H_{\text{vp}}$ under default Y-down Vulkan NDC without a negative-height viewport flip. Each $1\times$ clip-mask lookup shifts correspondingly by $(-\delta_{k,x}/W_{\text{vp}},\, -\delta_{k,y}/H_{\text{vp}})$ prior to atlas remapping. In multi-pass full-size replay where all draws target a shared 2D scratch surface $\mathbf{I}_{\text{tap}}$, clearing $\mathbf{I}_{\text{tap}}$ where $s{=}1$ executes strictly inside the $k = 0 \dots 3$ loop prior to each tap's draws before accumulating into $\mathbf{I}_{\text{acc}}$ or resolving $\tfrac{1}{4}\sum_{k=0}^3 \mathbf{I}_{\text{tap}}[k]$ across a $4$-layer texture array.
+
+\paragraph{API-Aware Memory-Model Selector.}
+Let $b_{\text{tap}}$ and $b_{\text{acc}}$ denote bytes per pixel of $\mathbf{I}_{\text{tap}}$ and any separate accumulation surface alongside $b_{\text{conf}} = 4$\,B/px Conflict MRT and hardware stencil width $b_s$ ($1$\,B/px on Vulkan/Metal, vs.\ $4$\,B/px logical [$5.04$--$5.34$\,B/px physical via \texttt{GetResource\allowbreak AllocationInfo}] \texttt{DXGI\_FORMAT\_D24\_UNORM\_S8\_UINT} on Direct3D~12: $4.69$, $10.56$, $18.75$, and $39.88$\,MiB D24S8 alongside $23.44$, $52.75$, $93.75$, and $199.25$\,MiB full-size indirect scratch across $720$p--$4$K). Rather than paying $13$\,B/px (direct linear blends, $b_{\text{acc}}{=}0$), $21$\,B/px (indirect \texttt{RGBA16F}, $b_{\text{acc}}{=}8$), or $9$\,B/px ($8$-bit \texttt{RGBA8}) full-frame, selecting the cropped $4$-layer RGSS array ($b_s + 4 b_{\text{tap}} = 33$\,B/crop px on Vulkan) whenever $\max(W_c, H_c) \le D_{\max}$ satisfies
+\begin{equation}
+  \begin{aligned}
+    4 A_{\text{full}} &+ (b_s + 4b_{\text{tap}}) A_{\text{crop}} \\
+    &\le (b_{\text{conf}} + b_s + b_{\text{tap}} + b_{\text{acc}}) A_{\text{full}},
+  \end{aligned}
+  \label{eq:cost_model}
+\end{equation}
+yielding crop break-even thresholds $A_{\text{crop}}/A_{\text{full}} \le 9/33 \approx 27.3\%$ ($b_s{=}1$) or $12/36 = 33.3\%$ ($b_s{=}4$) for direct linear blends (note sequential multi-pass compositing retains $\mathbf{I}_{\text{acc}}$ at $21$\,B/px whenever read-back or intermediate clear isolation is required), $17/33 \approx 51.5\%$ ($b_s{=}1$) or $20/36 \approx 55.6\%$ ($b_s{=}4$) for indirect \texttt{RGBA16F}, and $5/17 \approx 29.4\%$ ($b_s{=}1$) or $8/20 = 40.0\%$ ($b_s{=}4$) for $8$-bit targets.
+
+\paragraph{ROV Interlock vs.\ Scissored Backdrop Copies.}
+Table~\ref{tab:rov_sync} compares hardware ROV~\cite{Salvi2014MLAB} against scissored backdrop copying in $1080$p Gamma \texttt{RGBA8} across the $4$-tap array variant under \texttt{VK\_EXT\_fragment\_shader\_interlock} inside the canonical warmed session. When synchronized blends stay within the $8$-copy cap (\textbf{S4-Adv}: $1$ Pass~1 copy $+$ $4$ Pass~2 subpixel copies $= 5$ total), scissored backdrop copying runs $1.37\times$ faster ($0.187$ vs.\ $0.256$\,ms) using two persistent \texttt{RGBA8} slots ($15.82$\,MiB) with matching CPU recording ($0.59$ vs.\ $0.56$\,ms). On \textbf{M1-Std} ($0$ synchronized copies), ROV achieves $0.549$\,ms GPU / $2.03$\,ms CPU vs.\ $0.659$\,ms GPU / $2.44$\,ms CPU for Backdrop Copy, whereas \textbf{M1-Screen ROV} rises to $0.938$\,ms GPU / $3.99$\,ms CPU due to binding programmable Screen storage pipelines across all $12$ active Screen drawables while preserving Pass~2 supersampling instead of falling back to \texttt{EwaOnly} ($0.307$\,ms GPU / $1.36$\,ms CPU).
+
+\paragraph{Single-Pass D3D12 \texttt{SV\_RenderTargetArrayIndex} Instancing and \textsc{Msaa4xSinglePass}.}
+Our $1080$p D3D12 submission microbenchmark partitions the 512 triangles of S1 into 259 or 1,554 draws, repeating triangles when partitions would be empty. It uses a synthetic diagonal conflict pattern ($1/19$ of pixels) and one texture. These draw counts model command volume only. They do not reproduce production rig geometry, binding or clipping costs.
+
+We ran three processes on the RTX~5060, with 12 warm-ups and 40 measured iterations per configuration. At 259 draws the ranges of per-run CPU upper medians were $0.032$--$0.033$\,ms for four replays, $0.018$--$0.019$\,ms for array instancing and $0.024$\,ms for MSAA. At 1,554 draws they were $0.093$--$0.096$, $0.029$--$0.034$ and $0.031$--$0.039$\,ms respectively. The MSAA interval includes a fused resolve while array timings end before resolve. We therefore compare submission patterns only. All four RGSS slices had nonzero content and matched exactly between replay and instancing, as did their CPU box resolves. This check excludes hardware MSAA.
+
+\small
+\bibliographystyle{jcgt}
+\bibliography{../references}
+
+\section*{Index of Supplemental Materials}
+The MIT-licensed supplemental archive (\texttt{supplement/}, publicly hosted at \url{https://github.com/sena-nana/CESAA} and bundled as arXiv \texttt{anc/}) is organized as follows:
+\begin{itemize}
+  \item \texttt{shaders/}: Standalone HLSL SM~6.6 reference shaders (\texttt{ewa\_\allowbreak{}sampling.hlsl}, \texttt{conflict\_\allowbreak{}mrt.hlsl}, \texttt{stencil\_\allowbreak{}classify.hlsl}, \texttt{triangular\_\allowbreak{}mask.hlsl}, \texttt{sparse\_\allowbreak{}resolve.hlsl}).
+  \item \texttt{d3d12\_demo/}: Native C++/Direct3D~12 host reproducing \textbf{S1}--\textbf{S6}, full-shading controls, both CESAA Pass~2 architectures, and the synthetic submission microbenchmark.
+  \item \texttt{demo/}: Standalone NumPy/Pillow CPU reference implementation (\texttt{cesaa\_\allowbreak{}reference\_\allowbreak{}demo.py}).
+  \item \texttt{scripts/}, \texttt{results/}, and \texttt{experiments/}: Scene generators, reference-convergence and spatial-moment analysis scripts, verified CSV logs, and the Pass~1 moment-phase transfer report (\texttt{experiments/\allowbreak{}moment\_phase/TRANSFER.md}).
+  \item \texttt{video/}: $30$-frame H.264 MP4 motion comparison on \textbf{M1} (\texttt{m1\_\allowbreak{}temporal\_\allowbreak{}shimmer\_\allowbreak{}30f.mp4}).
+\end{itemize}
+
+\section*{Author Contact Information}
+
+\noindent
+Nana Sena \\
+Independent Researcher \\
+ORCID: \href{https://orcid.org/0009-0004-0003-9607}{https://orcid.org/0009-0004-0003-9607} \\
+Code \& Supplement: \href{https://github.com/sena-nana/CESAA}{https://github.com/sena-nana/CESAA}
+% \\ \href{mailto:author@example.com}{author@example.com}
+
+% \afterdoc
+
+\end{document}
