@@ -3,7 +3,7 @@
 **Author:** Nana Sena ([ORCID: 0009-0004-0003-9607](https://orcid.org/0009-0004-0003-9607)) — Independent Researcher  
 **Repository:** <https://github.com/sena-nana/CESAA>
 
-This repository hosts the manuscript (two-column arXiv preprint and official single-column JCGT layout), GPU-rendered figures, HLSL Shader Model 6.6 reference shaders, Windows Direct3D 12 verification host, pure-CPU Python reference implementation, CSV measurement datasets, and supplemental 30-frame H.264 comparison video for **CESAA**.
+This repository hosts the chart-first manuscript (`Figs. 5–8` vector PGFPlots Pareto/FLIP/ablation/scaling/D3D12 charts + compact headline `Table 5`, with complete raw benchmark tables in Appendix C), GPU-rendered figures, HLSL Shader Model 6.6 reference shaders, Windows Direct3D 12 verification host, pure-CPU Python reference implementation, CSV measurement datasets, and supplemental 30-frame H.264 comparison video for **CESAA**.
 
 ## Manuscripts
 

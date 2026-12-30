@@ -331,6 +331,11 @@ def check_contracts_and_alg1(tex: str, errors: list[str]) -> None:
         ("exact partition of the fragment domain", "Section 3.3 exhaustive partition"),
         ("vkGetPhysicalDeviceFormatProperties", "Vulkan VK_FORMAT_S8_UINT feature check"),
         (r"(?:App\.|Appendix)~\\ref\{app:benchmarks\}", "Forward pointer to Appendix A on S3-Stripe"),
+        (r"\\label\{app:full_tables\}", "Appendix C complete benchmark tables section"),
+        (r"\\label\{tab:perf_summary\}", "Main-body compact Table 5 performance summary"),
+        (r"\\label\{fig:quality_pareto\}", "Figure 5 quality vs 4K Pareto + FLIP chart"),
+        (r"\\label\{fig:ablation_summary\}", "Figure 6 ablation summary chart"),
+        (r"\\label\{fig:d3d12_perf\}", "Figure 8 public D3D12 wall-clock & D24S8 VRAM chart"),
     ]:
         if not re.search(req, tex):
             errors.append(f"Missing required specification check: {desc}")

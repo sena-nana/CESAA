@@ -555,170 +555,109 @@ To separate Pass~1 pre-filtering from Pass~2 sparse supersampling cleanly, we be
 \subsection{Image Quality vs.\ Competing Baselines}
 \label{sec:quality}
 
-\begin{table}[t!]
+\begin{figure}[t!]
   \centering
-  \caption{Quantitative image quality at $1280\times 720$ (\texttt{RGBA16F}, NVIDIA GeForce RTX~5060 Vulkan~1.4.351) against the Level-$0$ $64$-spp midpoint reference, including official NVIDIA LDR-FLIP~\cite{Andersson2020FLIP} over white (Part~I: non-character benchmarks \textbf{S1}--\textbf{S4}; continued in Table~\ref{tab:quality} (cont.) for \textbf{S5}, \textbf{S6}, and \textbf{M1}). Best $1\times$ or $4\times$-MSAA result per metric is shown in \textbf{bold}; $2{\times}2$ ($4$-spp) and $4{\times}4$ ($16$-spp) full-frame SSAA are shown for reference.}
-  \label{tab:quality}
-  \scriptsize
-  \setlength{\tabcolsep}{2.3pt}
-  \setlength{\aboverulesep}{0.14ex}
-  \setlength{\belowrulesep}{0.14ex}
-  \renewcommand{\arraystretch}{0.72}
-  \makebox[\textwidth][c]{%
   \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}llccccccc@{}}
-    \toprule
-    \textbf{Scene} & \textbf{Method} & \shortstack[c]{\textbf{PSNR-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-B}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-C}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{SSIM-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{$\alpha$-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{Edge-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{FLIP-W}\\\textbf{($\times 10^{-3}$) $\downarrow$}} \\
-    \midrule
-    \multirow{15}{*}{\shortstack[l]{\textbf{S1}\\Radial\\Lineart\\{\scriptsize (5.39\% sp.)}}}
-      & $1\times$ Trilinear                                         & 42.79 & 50.02 & 47.00 & 0.9934 & 14.03 & 31.02 & 2.60 \\
-      & $8\times$ HW Aniso                                          & 41.55 & 48.83 & 45.76 & 0.9910 & 16.19 & 35.84 & --- \\
-      & $16\times$ HW Aniso                                         & 41.55 & 48.83 & 45.76 & 0.9910 & 16.19 & 35.84 & --- \\
-      & FXAA 3.11$^*$                                               & 40.62 & 48.22 & 44.84 & 0.9887 & 17.86 & 40.01 & 3.64 \\
-      & SMAA $1\times$                                              & 40.27 & 47.45 & 44.51 & 0.9878 & 18.83 & 41.63 & 3.52 \\
-      & $1\times$ EWA-Only                                          & 44.25 & 53.49 & 48.56 & 0.9965 & 10.56 & 26.88 & 2.20 \\
-      & $4\times$ MSAA (Mitch., Atlas)                              & 41.54 & 48.83 & 45.76 & 0.9910 & 16.20 & 35.84 & 2.98 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 40.70 & 48.00 & 44.92 & 0.9887 & 17.83 & 39.43 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 59.32 & 67.78 & 63.60 & \textbf{0.9997} & 1.98 & 4.70 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 59.93 & 68.44 & 64.21 & \textbf{0.9997} &  1.85 &  4.39 & \textbf{0.50} \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 58.10 & 66.50 & 62.37 & 0.9996 &  2.29 &  5.41 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{60.30} & \textbf{68.96} & \textbf{64.59} & \textbf{0.9997} & \textbf{1.77} & \textbf{4.20} & 0.56 \\
-      & \textbf{CESAA (Ours)}                                       & 59.92 & 68.47 & 64.20 & \textbf{0.9997} &  1.84 &  4.39 & \textbf{0.50} \\
-      \cmidrule(lr){2-9}
-      & $2{\times}2$ SSAA ($4$-spp)                                 & 57.13 & 65.57 & 61.40 & 0.9996 &  2.53 &  6.03 & 0.84 \\
-      & $4{\times}4$ SSAA ($16$-spp)                                & 70.20 & 78.60 & 74.47 & 0.9998 &  0.57 &  1.34 & --- \\
-    \midrule
-    \multirow{15}{*}{\shortstack[l]{\textbf{S2}\\Aniso\\Warp\\{\scriptsize (21.69\% sp.)}}}
-      & $1\times$ Trilinear                                         & 40.16 & 37.55 & 40.37 & 0.9963 &  9.54 & 17.08 & 17.57 \\
-      & $8\times$ HW Aniso                                          & 43.21 & 39.00 & 43.72 & 0.9985 &  9.54 & 12.55 & --- \\
-      & $16\times$ HW Aniso                                         & 43.21 & 39.00 & 43.72 & 0.9985 &  9.54 & 12.55 & --- \\
-      & FXAA 3.11$^*$                                               & 38.83 & 36.55 & 39.04 & 0.9965 & 10.82 & 20.42 & 13.67 \\
-      & SMAA $1\times$                                              & 37.81 & 36.16 & 37.94 & 0.9958 &  9.22 & 23.35 & 10.40 \\
-      & $1\times$ EWA-Only                                          & 40.97 & 38.02 & 41.27 & 0.9977 &  9.54 & 16.22 & 10.77 \\
-      & $4\times$ MSAA (Mitch., Atlas)                              & 44.12 & 43.15 & 44.17 & 0.9988 & \textbf{3.18} & 11.25 & 8.62 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 55.38 & 49.05 & 56.20 & 0.9997 & \textbf{3.18} &  3.09 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 55.38 & 49.05 & 56.20 & 0.9997 & \textbf{3.18} & 3.09 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 55.38 & 49.05 & 56.20 & 0.9997 & \textbf{3.18} &  3.09 & 2.65 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & \textbf{57.54} & \textbf{49.46} & \textbf{58.97} & \textbf{0.9998} & \textbf{3.18} & \textbf{2.44} & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{57.54} & \textbf{49.46} & \textbf{58.97} & \textbf{0.9998} & \textbf{3.18} & \textbf{2.44} & \textbf{2.48} \\
-      & \textbf{CESAA (Ours)}                                       & 49.94 & 47.06 & 50.16 & 0.9994 & \textbf{3.18} &  5.43 & 5.26 \\
-      \cmidrule(lr){2-9}
-      & $2{\times}2$ SSAA ($4$-spp)                                 & 53.78 & 47.95 & 54.35 & 0.9997 &  3.14 &  3.68 & 3.80 \\
-      & $4{\times}4$ SSAA ($16$-spp)                                & 64.35 & 57.30 & 65.76 & 0.9998 &  1.30 &  1.10 & --- \\
-    \midrule
-    \multirow{15}{*}{\shortstack[l]{\textbf{S3}\\Layered\\Overlap\\{\scriptsize (0.64\% sp.)}}}
-      & $1\times$ Trilinear                                         & 60.38 & 46.40 & 59.07 & 0.9995 &  3.28 & 12.56 & 1.02 \\
-      & $8\times$ HW Aniso                                          & 60.62 & 46.43 & 59.23 & 0.9996 &  3.27 & 12.52 & --- \\
-      & $16\times$ HW Aniso                                         & 60.62 & 46.43 & 59.23 & 0.9996 &  3.27 & 12.52 & --- \\
-      & FXAA 3.11$^*$                                               & 59.17 & 46.34 & 58.97 & 0.9995 &  3.67 & 14.78 & 0.49 \\
-      & SMAA $1\times$                                              & 60.02 & 46.30 & 59.06 & 0.9995 &  3.48 & 13.65 & 0.45 \\
-      & $1\times$ EWA-Only                                          & 60.19 & 46.38 & 59.10 & 0.9996 &  3.41 & 13.53 & 0.45 \\
-      & $4\times$ MSAA (Mitch., Atlas)                              & 65.37 & 51.56 & 65.76 & \textbf{0.9997} &  1.80 &  6.87 & 0.34 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 64.72 & 50.93 & 65.49 & \textbf{0.9997} &  1.91 &  7.48 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & \textbf{67.79} & \textbf{55.11} & \textbf{66.67} & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & \textbf{67.79} & \textbf{55.11} & \textbf{66.67} & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & \textbf{0.27} \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 67.78 & 55.09 & 66.66 & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{67.79} & 55.08 & \textbf{66.67} & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & \textbf{0.27} \\
-      & \textbf{CESAA (Ours)}                                       & 63.72 & 53.49 & 63.20 & \textbf{0.9997} &  1.64 &  8.21 & 0.33 \\
-      \cmidrule(lr){2-9}
-      & $2{\times}2$ SSAA ($4$-spp)                                 & 70.50 & 54.84 & 69.17 & 0.9997 &  1.10 &  3.88 & 0.28 \\
-      & $4{\times}4$ SSAA ($16$-spp)                                & 80.50 & 64.20 & 79.15 & 0.9998 &  0.34 &  1.18 & --- \\
-    \midrule
-    \multirow{15}{*}{\shortstack[l]{\textbf{S4}\\Mask \&\\Blend\\{\scriptsize (2.98\% sp.)}}}
-      & $1\times$ Trilinear                                         & 64.71 & 53.23 & 63.80 & 0.9997 &  0.59 &  4.26 & 0.56 \\
-      & $8\times$ HW Aniso                                          & 64.67 & 52.93 & 63.73 & 0.9997 &  0.67 &  4.29 & --- \\
-      & $16\times$ HW Aniso                                         & 64.71 & 53.23 & 63.80 & 0.9997 &  0.59 &  4.26 & --- \\
-      & FXAA 3.11$^*$                                               & 61.40 & 52.61 & 60.94 & 0.9997 &  0.67 &  6.26 & 0.59 \\
-      & SMAA $1\times$                                              & 59.96 & 51.41 & 58.90 & 0.9997 &  1.50 &  7.60 & 0.57 \\
-      & $1\times$ EWA-Only                                          & 64.67 & 52.93 & 63.73 & 0.9997 &  0.67 &  4.29 & 0.56 \\
-      & $4\times$ MSAA (Mitch., Atlas)                              & 64.67 & 53.00 & 63.75 & 0.9997 &  0.67 &  4.29 & 0.57 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & \textbf{0.31} \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & \textbf{0.31} \\
-      & \textbf{CESAA (Ours)}                                       & 71.50 & 58.59 & 71.31 & \textbf{0.9998} & \textbf{0.32} &  1.64 & 0.35 \\
-      \cmidrule(lr){2-9}
-      & $2{\times}2$ SSAA ($4$-spp)                                 & 78.14 & 66.68 & 77.21 & 0.9998 &  0.15 &  0.88 & 0.23 \\
-      & $4{\times}4$ SSAA ($16$-spp)                                & 83.77 & 76.28 & 83.27 & 0.9998 &  0.06 &  0.47 & --- \\
-    \bottomrule
-  \end{tabular}}}
-\end{table}
+  \begin{tikzpicture}
+    % Panel (a): M1 Quality vs 4K GPU Time Pareto Frontier
+    \begin{axis}[
+      name=axQ,
+      scale only axis,
+      width=6.35cm,
+      height=4.85cm,
+      xmin=0.25, xmax=2.08,
+      ymin=33.8, ymax=50.6,
+      xlabel={$4$K Portrait GPU Time (ms $\downarrow$)},
+      ylabel={\textbf{M1} PSNR-W (dB $\uparrow$)},
+      title={\textbf{(a) M1 Quality vs.\ $4$K GPU Time Pareto Frontier}},
+      title style={font=\scriptsize, yshift=-3pt},
+      grid=both,
+      grid style={line width=.15pt, draw=gray!25},
+      tick label style={font=\scriptsize},
+      label style={font=\scriptsize},
+    ]
+      % Pareto frontier curve
+      \addplot[color=blue!55!black, dashed, thick] coordinates {
+        (0.397, 37.66) (0.535, 42.70) (0.977, 45.38) (1.468, 48.70)
+      };
+      \node[font=\tiny\itshape, text=blue!55!black, rotate=16] at (axis cs:0.75,44.55) {Pareto frontier};
 
-\begin{table}[t!]
-  \centering
-  \addtocounter{table}{-1}
-  \renewcommand{\theHtable}{\arabic{table}.continued}
-  \caption{(Continued) Quantitative image quality at $1280\times 720$ (\texttt{RGBA16F}, RTX~5060 Vulkan) across multi-layer benchmarks \textbf{S5}, open-source minified emblem \textbf{S6}$^\diamond$, and production rig \textbf{M1}$^\diamond$ (all \texttt{Gamma}-blended MSAA baselines evaluated with linear per-sample resolve and explicit sample-interpolated clip-mask UVs).}
-  \label{tab:quality_cont}
-  \scriptsize
-  \setlength{\tabcolsep}{2.3pt}
-  \setlength{\aboverulesep}{0.20ex}
-  \setlength{\belowrulesep}{0.20ex}
-  \renewcommand{\arraystretch}{0.82}
-  \makebox[\textwidth][c]{%
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}llccccccc@{}}
-    \toprule
-    \textbf{Scene} & \textbf{Method} & \shortstack[c]{\textbf{PSNR-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-B}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-C}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{SSIM-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{$\alpha$-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{Edge-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{FLIP-W}\\\textbf{($\times 10^{-3}$) $\downarrow$}} \\
-    \midrule
-    \multirow{15}{*}{\shortstack[l]{\textbf{S5}\\Clockwork\\Botanical\\{\scriptsize (13.80\% sp.)}}}
-      & $1\times$ Trilinear                                         & 39.14 & 35.10 & 39.45 & 0.9848 & 13.48 & 29.98 & 16.28 \\
-      & $8\times$ HW Aniso                                          & 42.31 & 38.87 & 42.62 & 0.9937 &  8.88 & 21.54 & --- \\
-      & $16\times$ HW Aniso                                         & 42.30 & 38.86 & 42.60 & 0.9937 &  8.88 & 21.56 & --- \\
-      & FXAA 3.11$^*$                                               & 40.32 & 37.70 & 40.80 & 0.9917 & 10.60 & 26.65 & 11.01 \\
-      & SMAA $1\times$                                              & 41.46 & 38.29 & 41.76 & 0.9929 &  9.73 & 23.92 & 9.41 \\
-      & $1\times$ EWA-Only                                          & 46.48 & 42.61 & 46.88 & 0.9973 &  6.89 & 13.92 & 6.40 \\
-      & $4\times$ MSAA (Mitch., Atlas)                              & 43.01 & 40.02 & 43.30 & 0.9945 &  7.37 & 19.64 & 8.62 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 41.06 & 37.39 & 41.32 & 0.9911 &  9.74 & 24.42 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 45.25 & 41.98 & 45.41 & 0.9962 & 5.23 & 15.15 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 49.54 & 46.75 & 49.74 & \textbf{0.9985} &  3.14 &  9.39 & 4.38 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 46.67 & 43.25 & 46.86 & 0.9971 &  4.50 & 12.91 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{50.95} & \textbf{48.89} & \textbf{51.26} & \textbf{0.9985} & \textbf{2.86} & \textbf{8.21} & \textbf{3.81} \\
-      & \textbf{CESAA (Ours)}                                       & 49.30 & 46.22 & 49.36 & 0.9984 &  3.15 &  9.68 & 4.97 \\
-      \cmidrule(lr){2-9}
-      & $2{\times}2$ SSAA ($4$-spp)                                 & 52.31 & 49.71 & 52.44 & 0.9992 &  1.89 &  6.80 & 3.57 \\
-      & $4{\times}4$ SSAA ($16$-spp)                                & 62.83 & 59.63 & 62.97 & 0.9999 &  0.58 &  2.06 & --- \\
-    \midrule
-    \multirow{12}{*}{\shortstack[l]{\textbf{S6}\\Minified\\Emblem\\{\scriptsize (2.22\% sp.)}}}
-      & $1\times$ Trilinear                                         & 36.97 & 34.92 & 37.93 & 0.9941 & 15.62 & 69.74 & 5.77 \\
-      & $8\times$ HW Aniso                                          & 36.90 & 34.88 & 37.85 & 0.9938 & 15.62 & 70.18 & --- \\
-      & $16\times$ HW Aniso                                         & 36.90 & 34.88 & 37.85 & 0.9938 & 15.62 & 70.18 & --- \\
-      & FXAA 3.11$^*$                                               & 42.48 & 40.29 & 43.16 & 0.9972 &  8.21 & 35.22 & 4.92 \\
-      & SMAA $1\times$                                              & 37.02 & 35.02 & 38.02 & 0.9937 & 15.45 & 69.07 & 5.28 \\
-      & $1\times$ EWA-Only                                          & 37.02 & 34.96 & 38.00 & 0.9944 & 15.62 & 69.45 & 4.55 \\
-      & $4\times$ MSAA (Mitch., Atlas)                              & 43.09 & 41.80 & 43.55 & 0.9971 & \textbf{5.97} & 32.68 & 3.67 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 44.89 & 43.09 & 45.65 & 0.9981 & \textbf{5.97} & 27.17 & 2.85 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{45.00} & \textbf{43.18} & \textbf{45.80} & \textbf{0.9982} & \textbf{5.97} & \textbf{26.85} & \textbf{2.57} \\
-      & \textbf{CESAA (Ours)}                                       & 43.95 & 42.25 & 44.37 & 0.9981 &  5.99 & 30.45 & 3.19 \\
-      \cmidrule(lr){2-9}
-      & $2{\times}2$ SSAA ($4$-spp)                                 & 46.02 & 43.34 & 47.28 & 0.9990 &  5.61 & 24.53 & 2.34 \\
-      & $4{\times}4$ SSAA ($16$-spp)                                & 55.25 & 51.74 & 56.29 & 0.9997 &  2.20 &  8.44 & --- \\
-    \midrule
-    \multirow{16}{*}{\shortstack[l]{\textbf{M1}\\Character\\Rig\\{\scriptsize (4.91\% sp.)}}}
-      & $1\times$ Trilinear                                         & 37.66 & 36.88 & 37.89 & 0.9936 &  7.94 & 52.24 & 6.90 \\
-      & $8\times$ HW Aniso                                          & 37.88 & 37.49 & 38.12 & 0.9939 &  7.12 & 50.98 & --- \\
-      & $16\times$ HW Aniso                                         & 37.68 & 36.97 & 37.91 & 0.9937 &  7.79 & 52.13 & --- \\
-      & FXAA 3.11$^*$                                               & 34.97 & 34.95 & 35.39 & 0.9882 & 10.16 & 71.32 & 7.63 \\
-      & SMAA $1\times$                                              & 36.76 & 36.41 & 36.98 & 0.9924 &  7.75 & 58.07 & 6.93 \\
-      & $1\times$ EWA-Only                                          & 42.70 & 41.69 & 42.85 & 0.9984 &  4.40 & 29.50 & 4.52 \\
-      & $4\times$ MSAA (Box, Pool)                                  & 37.64 & 37.19 & 37.89 & 0.9935 &  7.47 & 52.36 & --- \\
-      & $4\times$ MSAA (Mitch., Atlas)                              & 37.89 & 37.51 & 38.13 & 0.9939 &  7.11 & 50.89 & 6.67 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 37.00 & 36.24 & 37.27 & 0.9923 &  8.45 & 56.22 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 37.33 & 36.55 & 37.58 & 0.9929 & 8.14 & 54.16 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 45.38 & 41.77 & 45.45 & 0.9989 &  4.65 & 21.53 & 3.59 \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 42.44 & 40.31 & 42.64 & 0.9980 &  5.52 & 30.14 & --- \\
-      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{48.62} & \textbf{42.60} & \textbf{48.36} & \textbf{0.9994} & \textbf{4.02} & \textbf{14.85} & \textbf{2.51} \\
-      & \textbf{CESAA (Ours)}                                       & 45.38 & 41.82 & 45.44 & 0.9989 &  4.65 & 21.53 & 3.77 \\
-      \cmidrule(lr){2-9}
-      & $2{\times}2$ SSAA ($4$-spp)                                 & 48.70 & 48.24 & 48.95 & 0.9994 &  2.06 & 14.72 & 2.97 \\
-      & $4{\times}4$ SSAA ($16$-spp)                                & 62.74 & 62.48 & 62.92 & 0.9998 &  0.25 &  2.92 & --- \\
-    \bottomrule
-  \end{tabular}}}
-  \par\vspace{3pt}\raggedright\scriptsize $^*$FXAA~3.11 computes edge offsets over white-composited sRGB luma and resamples the linear premultiplied \texttt{RGBA16F} working buffer so alpha is preserved cleanly. On \textbf{S1}--\textbf{S6} and \textbf{M1}, $4{\times}$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$) yields metrics identical to reported precision at $8{\times}$ and $16{\times}$ anisotropy (shown as a single row). $^\diamond$All \texttt{Gamma}-blended MSAA baselines on \textbf{S6} and \textbf{M1} use linear per-sample resolve and explicit sample-interpolated clip-mask UVs matching CESAA's \textit{FusedResolve} (\textbf{S1}--\textbf{S5} are \texttt{Linear} and change by $0.0000$\,dB; \textbf{S6} omits intermediate $\Delta\text{LOD}\in\{0,-0.5\}$ rows not included in the controlled linear-resolve sweep; \textit{FLIP-W} reports official NVIDIA \texttt{flip-evaluator}~1.7 mean LDR-FLIP over white for all nine dumped frame methods). With the Level-$0$ $64$-spp midpoint reference, $4{\times}4$ SSAA ($16$-spp) leads overall, while on \textbf{M1} per-sample EWA $4\times$ MSAA ($2.51{\times}10^{-3}$) slightly outperforms $2{\times}2$ SSAA ($2.97{\times}10^{-3}$) in LDR-FLIP-W and rotated $4\times$ methods (\textbf{CESAA} and per-sample MSAA) outperform axis-aligned $2{\times}2$ SSAA on \textbf{S1}.
-\end{table}
+      % Points
+      \addplot[only marks, mark=square*, mark size=2.1pt, color=gray!80] coordinates {(0.397, 37.66)};
+      \node[font=\tiny, anchor=west, xshift=2pt, text=gray!60!black] at (axis cs:0.397, 37.66) {$1\times$ Tri};
 
-Table~\ref{tab:quality} and Figs.~\ref{fig:teaser}, \ref{fig:visual_main}, and \ref{fig:visual_appendix} establish four findings:
+      \addplot[only marks, mark=triangle*, mark size=2.3pt, color=gray!70!black] coordinates {(0.535, 42.70)};
+      \node[font=\tiny, anchor=west, xshift=3pt, yshift=-3pt, text=black!80] at (axis cs:0.535, 42.70) {$1\times$ EWA};
+
+      \addplot[only marks, mark=x, mark size=2.4pt, thick, color=red!70!black] coordinates {(0.708, 34.97)};
+      \node[font=\tiny, anchor=west, xshift=2pt, text=red!70!black] at (axis cs:0.708, 34.97) {FXAA~3.11};
+
+      \addplot[only marks, mark=diamond*, mark size=2.3pt, color=brown!80!black] coordinates {(0.896, 37.89)};
+      \node[font=\tiny, anchor=west, xshift=2pt, yshift=2pt, text=brown!80!black] at (axis cs:0.896, 37.89) {Atlas MSAA};
+
+      \addplot[only marks, mark=triangle, mark size=2.2pt, thick, color=orange!80!black] coordinates {(0.897, 36.76)};
+      \node[font=\tiny, anchor=west, xshift=2pt, yshift=-3pt, text=orange!80!black] at (axis cs:0.897, 36.76) {SMAA~$1\times$};
+
+      \addplot[only marks, mark=*, mark size=3.1pt, color=blue!80!black] coordinates {(0.977, 45.38)};
+      \node[font=\tiny\bfseries, anchor=south east, xshift=-2pt, yshift=2pt, text=blue!80!black, align=right] at (axis cs:0.977, 45.38) {CESAA\\(4.91\% sp.)};
+
+      \addplot[only marks, mark=star, mark size=2.6pt, color=teal!80!black] coordinates {(1.359, 45.38)};
+      \node[font=\tiny, anchor=north, yshift=-3pt, text=teal!80!black] at (axis cs:1.359, 45.38) {Crop PS-$16\times$};
+
+      \addplot[only marks, mark=pentagon*, mark size=2.2pt, color=teal!60!black] coordinates {(1.520, 45.38)};
+      \node[font=\tiny, anchor=west, xshift=2pt, yshift=-1pt, text=teal!60!black] at (axis cs:1.520, 45.38) {Full PS-$16\times$};
+
+      \addplot[only marks, mark=o, mark size=2.4pt, thick, color=purple!75!black] coordinates {(1.468, 48.70)};
+      \node[font=\tiny, anchor=south east, xshift=-2pt, yshift=1pt, text=purple!75!black] at (axis cs:1.468, 48.70) {$2{\times}2$ SSAA};
+
+      \addplot[only marks, mark=triangle*, mark size=2.5pt, color=olive!80!black] coordinates {(1.695, 48.62)};
+      \node[font=\tiny, anchor=north, xshift=-2pt, yshift=-3pt, text=olive!80!black] at (axis cs:1.695, 48.62) {PS-EWA ($-1$)};
+    \end{axis}
+
+    % Panel (b): Multi-Scene Perceptual LDR-FLIP-W Grouped Bar Chart
+    \begin{axis}[
+      name=axF,
+      at={(axQ.south east)},
+      anchor=south west,
+      xshift=1.55cm,
+      scale only axis,
+      width=6.35cm,
+      height=4.85cm,
+      ybar=1.2pt,
+      bar width=4.0pt,
+      ymin=0, ymax=12.6,
+      enlarge x limits=0.14,
+      symbolic x coords={S1,S2,S5,S6,M1},
+      xtick=data,
+      ylabel={LDR-FLIP-W ($\times 10^{-3}\downarrow$)},
+      xlabel={Benchmark Scene ($1280\times 720$, Linear Resolve)},
+      title={\textbf{(b) Multi-Scene Perceptual LDR-FLIP-W}},
+      title style={font=\scriptsize, yshift=-3pt},
+      ymajorgrids=true,
+      grid style={line width=.15pt, draw=gray!25},
+      tick label style={font=\scriptsize},
+      label style={font=\scriptsize},
+      legend style={at={(0.98,0.97)}, anchor=north east, font=\tiny, inner sep=1.5pt, draw=black!35, fill=white, legend columns=2},
+      legend cell align={left},
+    ]
+      \addplot[draw=brown!80!black, fill=brown!40] coordinates {(S1,2.98) (S2,8.62) (S5,8.62) (S6,3.67) (M1,6.67)};
+      \addlegendentry{Atlas MSAA}
+      \addplot[draw=gray!70!black, fill=gray!35] coordinates {(S1,2.20) (S2,10.77) (S5,6.40) (S6,4.55) (M1,4.52)};
+      \addlegendentry{$1\times$ EWA}
+      \addplot[draw=blue!80!black, fill=blue!65] coordinates {(S1,0.50) (S2,5.26) (S5,4.97) (S6,3.19) (M1,3.77)};
+      \addlegendentry{\textbf{CESAA}}
+      \addplot[draw=teal!80!black, fill=teal!45] coordinates {(S1,0.50) (S2,2.65) (S5,4.38) (S6,2.85) (M1,3.59)};
+      \addlegendentry{PS-$16\times$}
+      \addplot[draw=olive!80!black, fill=olive!45] coordinates {(S1,0.56) (S2,2.48) (S5,3.81) (S6,2.57) (M1,2.51)};
+      \addlegendentry{PS-EWA}
+    \end{axis}
+  \end{tikzpicture}%
+  }
+  \caption{\textbf{Quality--cost Pareto frontier and perceptual LDR-FLIP comparison (Vulkan~1.4, RTX~5060, linear per-sample resolve).} (a)~On \textbf{M1}, CESAA ($45.38$\,dB at $0.977$\,ms $4$K GPU, $4.91\%$ sparse coverage) sits squarely on the Pareto frontier---matching full and cropped per-sample $16\times$-Aniso MSAA ($45.38$\,dB) at $1.39\times$--$1.56\times$ lower $4$K GPU time, while $2{\times}2$ SSAA and PS-EWA form the higher-cost tier. (b)~Official NVIDIA LDR-FLIP-W~\cite{Andersson2020FLIP} confirms CESAA's $-43.5\%$ perceptual error reduction over Atlas MSAA on \textbf{M1} ($3.77$ vs.\ $6.67{\times}10^{-3}$) and parity with PS-$16\times$ on \textbf{S1} and \textbf{M1}, alongside PS-MSAA's lead on extreme warps (\textbf{S2}). Complete $15$-method numerical tables across all seven scenes appear in Appendix~\ref{app:full_tables} (Table~\ref{tab:quality}).}
+  \label{fig:quality_pareto}
+\end{figure}
+
+Figs.~\ref{fig:teaser}, \ref{fig:visual_main}, \ref{fig:quality_pareto}, and \ref{fig:visual_appendix} (full $15$-method raw metrics in Appendix~\ref{app:full_tables}, Table~\ref{tab:quality}) establish four findings:
 \begin{enumerate}
   \item \textbf{Quality--cost Pareto frontier on minified rigs (\textbf{M1}, \textbf{S5}, \textbf{S6}) and $256$-spp stability.} Under matched linear per-sample resolve, Vulkan and D3D12 agree across all seven scenes. On \textbf{M1} ($4.91\%$ sparse coverage), CESAA ($45.38$\,dB PSNR-W, $21.53{\times}10^{-3}$ Edge-RMSE, $3.77/4.27{\times}10^{-3}$ FLIP-W/B) gains $+7.49$ to $+8.62$\,dB ($-43.5\%$ to $-45.6\%$ FLIP-W) over Atlas MSAA, $1\times$ Trilinear, and SMAA~$1\times$, and matches full-frame per-sample $16\times$-Aniso $4\times$ MSAA ($45.38$\,dB, $21.53{\times}10^{-3}$ Edge-RMSE, $3.59/4.11{\times}10^{-3}$ FLIP-W/B). Full per-sample EWA $4\times$ MSAA sets the upper $4\times$ tier across all scenes ($48.62$\,dB / $2.51{\times}10^{-3}$ FLIP-W on \textbf{M1}, outscoring $2{\times}2$ SSAA's $2.97$; $45.00$\,dB on \textbf{S6}, matching D3D12's $+0.86$\,dB margin in Section~\ref{sec:study}) at $\sim 1.7\times$--$2.0\times$ higher $4$K GPU cost and $2.09\times$ Aux VRAM. Tightening \textbf{M1}'s reference to $256$\,spp shifts PSNR-W by $+0.05$--$+0.14$\,dB ($-0.03$\,dB on EWA-Only) and FLIP-W by $\le 0.01{\times}10^{-3}$ with identical rankings ($2{\times}2$ SSAA $48.80$, PS-EWA $48.74$, PS-$16\times$ $45.52$, CESAA $45.52$\,dB).
   \item \textbf{Minified linework vs.\ $1{:}1$ analytical cutouts (\textbf{S1}--\textbf{S4}).} On thin radial lineart (\textbf{S1}, $5.39\%$ sparse), CESAA ($59.92$\,dB, FLIP $0.50$) gains $+18.38$\,dB over Atlas MSAA and matches per-sample $16\times$ MSAA ($59.93$\,dB) within $0.01$\,dB. On unminified $1{:}1$ polygons, extreme $8{:}1$ warps, and curved clip masks (\textbf{S2}--\textbf{S4}), unconditional per-sample $4\times$ MSAA leads ($57.54$, $67.79$, $74.65$\,dB vs.\ $49.94$, $63.72$, $71.50$\,dB), and on \textbf{S3} even non-per-sample Atlas MSAA ($65.37$\,dB) beats CESAA because hardware $4\times$ rasterization refines all polygon edges directly without Pass~1 classification thresholds or a $1\times$ mask atlas.
@@ -808,269 +747,109 @@ Table~\ref{tab:ablation_temporal} demonstrates why pre-filtering kernel choice b
 \paragraph{Regional errors around the stencil.}
 Table~\ref{tab:continuity} reports errors on selected pixels, a one-pixel outer ring and the remaining foreground. On M1 the sparse-region error drops from $17.62$ to $14.28$ in units of $10^{-3}$, while the outer ring stays at $1.20$. The ring contains only Pass~1 pixels and its membership can change between configurations. It measures local reconstruction accuracy. A direct test of jumps across the stencil follows in Section~\ref{sec:study}. S1 has just one remaining interior pixel, making its interior statistic unrepresentative.
 
-\begin{table}[t!]
+\begin{figure}[t!]
   \centering
-  \caption{Local component ablations from one canonical RTX~5060 session ($1280{\times}720$, linear \texttt{RGBA16F}, $120$ timed frames; internal \textbf{M1} default GPU time agrees within $1.7\%$ [$0.166$--$0.168$\,ms, IQR $0.003$--$0.017$\,ms]). Top: $1\times$ mask replay. Second: Calibrated-EWA core ablation testing $g(f)$ remapping and $v_{\text{box}}$ variance proxy via $1$-px Ring $L_1$ outer error. Third: Conflict MRT opaque reset ($A{=}1$) and thresholds (\textbf{S3-Stripe} defined in Appendix~\ref{app:benchmarks}). Bottom: EWA parameter sweep ($\sigma_r \in [0.28, 0.42]$, $\tau_v \in [0.02, 0.08]$).}
-  \label{tab:local_ablation}
-  \scriptsize
-  \setlength{\tabcolsep}{1.9pt}
-  
-  \begin{tabular}{@{}llrrrrr@{}}
-    \toprule
-    \textbf{Scene} & \textbf{Mask Filter} & \textbf{PSNR-W} & \textbf{PSNR-B} & \textbf{$\alpha$-E} & \textbf{Edge} & \textbf{ms} \\
-    \midrule
-    \multirow{2}{*}{M1}
-      & \textbf{Single-Tap Bilin.} & \textbf{45.38} & \textbf{41.82} & \textbf{4.65} & \textbf{21.51} & 0.167 \\
-      & Triangular 4-Tap           & 45.03 & 41.03 & 5.08 & 22.40 & 0.169 \\
-    \midrule
-    \multirow{2}{*}{S4}
-      & \textbf{Single-Tap Bilin.} & \textbf{71.56} & \textbf{58.59} & \textbf{0.32} & \textbf{1.63} & 0.067 \\
-      & Triangular 4-Tap           & 69.91 & 58.09 & 0.47 & 2.01 & 0.068 \\
-    \midrule
-    \multirow{2}{*}{S6}
-      & \textbf{Single-Tap Bilin.} & \textbf{43.95} & \textbf{42.25} & 5.99 & \textbf{30.46} & 0.102 \\
-      & Triangular 4-Tap           & 43.93 & 42.23 & 5.99 & 30.47 & 0.106 \\
-    \bottomrule
-  \end{tabular}
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}
+    % Panel (a): Opaque Reset Impact
+    \begin{axis}[
+      name=axR,
+      scale only axis,
+      width=6.35cm,
+      height=4.45cm,
+      ybar=2pt,
+      bar width=9pt,
+      ymin=36, ymax=68.5,
+      enlarge x limits=0.20,
+      symbolic x coords={S3-Str,S5,S6,M1},
+      xtick=data,
+      ylabel={PSNR-W (dB $\uparrow$)},
+      xlabel={Scene (Opaque Reset $K_A{=}1$ Ablation)},
+      title={\textbf{(a) Opaque Reset ($K_A{=}1$): Quality \& Sparsity}},
+      title style={font=\scriptsize, yshift=-3pt},
+      ymajorgrids=true,
+      grid style={line width=.15pt, draw=gray!25},
+      tick label style={font=\scriptsize},
+      label style={font=\scriptsize},
+      legend style={at={(0.98,0.97)}, anchor=north east, font=\tiny, inner sep=1.5pt, draw=black!35, fill=white},
+      legend cell align={left},
+    ]
+      \addplot[draw=gray!70!black, fill=gray!35] coordinates {(S3-Str,56.81) (S5,48.33) (S6,39.19) (M1,45.39)};
+      \addlegendentry{Reset Off ($A{=}0$)}
+      \addplot[draw=blue!80!black, fill=blue!65] coordinates {(S3-Str,61.56) (S5,49.30) (S6,43.95) (M1,45.38)};
+      \addlegendentry{\textbf{Default ($A{=}1$)}}
 
-  \vspace{3.0pt}
-  \setlength{\tabcolsep}{2.1pt}
-  
-  \begin{tabular}{@{}llrrrr@{}}
-    \toprule
-    \textbf{Scene} & \textbf{EWA Calibration} & \textbf{Sparse} & \textbf{PSNR-W} & \textbf{Ring $L_1$} & \textbf{ms} \\
-    \midrule
-    \multirow{4}{*}{M1}
-      & \textbf{Calibrated ($g(f),\, v_{\text{box}}{=}1/12$)} & 4.91\% & \textbf{45.38} & \textbf{1.20} & 0.166 \\
-      & No $g(f)$ ($f_{\text{eff}} = f$)                      & 4.91\% & 45.38 & 1.40 & 0.164 \\
-      & Alternative $v_{\text{box}} = 1/6$                       & 4.89\% & 45.36 & 1.27 & 0.167 \\
-      & Uncalibrated ($v_{\text{box}} = 0$)                    & 4.95\% & 45.27 & 2.31 & 0.165 \\
-    \midrule
-    \multirow{4}{*}{S2}
-      & \textbf{Calibrated ($g(f),\, v_{\text{box}}{=}1/12$)} & 21.69\% & 49.93 & 5.10 & 0.086 \\
-      & No $g(f)$ ($f_{\text{eff}} = f$)                      & 21.69\% & 49.93 & 5.10 & 0.079 \\
-      & Alternative $v_{\text{box}} = 1/6$                       & 21.69\% & 49.93 & 5.10 & 0.086 \\
-      & Uncalibrated ($v_{\text{box}} = 0$)                    & 21.18\% & \textbf{50.97} & \textbf{4.78} & 0.078 \\
-    \midrule
-    \multirow{4}{*}{S6}
-      & \textbf{Calibrated ($g(f),\, v_{\text{box}}{=}1/12$)} & 2.22\% & 43.95 & 3.30 & 0.096 \\
-      & No $g(f)$ ($f_{\text{eff}} = f$)                      & 2.20\% & 43.95 & 3.39 & 0.101 \\
-      & Alternative $v_{\text{box}} = 1/6$                       & 2.25\% & 43.95 & \textbf{3.22} & 0.130 \\
-      & Uncalibrated ($v_{\text{box}} = 0$)                    & 2.14\% & 43.93 & 3.85 & 0.092 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+      \node[font=\tiny, align=center, text=blue!75!black] at (axis cs:S3-Str,64.8) {\textbf{+4.75\,dB}\\[-1pt]-16\% sp.};
+      \node[font=\tiny, align=center, text=blue!75!black] at (axis cs:S5,52.8) {\textbf{+0.97\,dB}\\[-1pt]-23\% sp.};
+      \node[font=\tiny, align=center, text=blue!75!black] at (axis cs:S6,47.0) {\textbf{+4.76\,dB}};
+      \node[font=\tiny, align=center, text=blue!75!black] at (axis cs:M1,49.4) {\textbf{-37\% sp.}\\[-1pt]7.78$\to$4.91\%};
+    \end{axis}
 
-\begin{table}[t!]
-  \centering
-  \addtocounter{table}{-1}
-  \renewcommand{\theHtable}{\arabic{table}.continued}
-  \caption{(Continued) Local component ablations on Conflict MRT opaque reset ($A{=}1$), classifier thresholds (\textbf{S3-Stripe} defined in Appendix~\ref{app:benchmarks}), and EWA parameter sensitivity ($\sigma_r \in [0.28, 0.42]$, $\tau_v \in [0.02, 0.08]$).}
-  \label{tab:local_ablation_cont}
-  \scriptsize
-  \setlength{\tabcolsep}{2.8pt}
-  \begin{tabular}{@{}llrrrr@{}}
-    \toprule
-    \textbf{Scene} & \textbf{Reset / Thresh.} & \textbf{Sparse} & \textbf{PSNR-W} & \textbf{Edge} & \textbf{ms} \\
-    \midrule
-    \multirow{6}{*}{\shortstack[l]{S3-Stripe\\(App.~\ref{app:benchmarks})}}
-      & Reset Off ($A{=}0$)            &  1.26\% & 56.81 & 14.91 & 0.048 \\
-      & Smooth ($0.5{\times}$)           &  1.10\% & 61.56 &  8.30 & 0.048 \\
-      & \textbf{Default ($1.0{\times}$)} & \textbf{1.06\%} & \textbf{61.56} & \textbf{8.30} & 0.052 \\
-      & Smooth ($2.0{\times}$)           &  1.06\% & 61.56 &  8.30 & 0.047 \\
-      & Edge/Curv ($0.75{\times}$)       &  1.11\% & 61.88 &  7.97 & 0.051 \\
-      & Edge/Curv ($1.50{\times}$)       &  0.99\% & 61.34 &  8.53 & 0.047 \\
-    \midrule
-    \multirow{6}{*}{S5}
-      & Reset Off ($A{=}0$)            & 17.92\% & 48.33 & 10.97 & 0.502 \\
-      & Smooth ($0.5{\times}$)           & 15.14\% & 49.34 &  9.62 & 0.474 \\
-      & \textbf{Default ($1.0{\times}$)} & \textbf{13.80\%} & \textbf{49.30} & \textbf{9.67} & 0.461 \\
-      & Smooth ($2.0{\times}$)           & 13.33\% & 49.29 &  9.69 & 0.456 \\
-      & Edge/Curv ($0.75{\times}$)       & 14.56\% & 49.32 &  9.63 & 0.469 \\
-      & Edge/Curv ($1.50{\times}$)       & 12.63\% & 49.12 &  9.91 & 0.453 \\
-    \midrule
-    \multirow{6}{*}{S6}
-      & Reset Off ($A{=}0$)            &  2.22\% & 39.19 & 53.81 & 0.105 \\
-      & Smooth ($0.5{\times}$)           &  2.54\% & 43.77 & 31.16 & 0.103 \\
-      & \textbf{Default ($1.0{\times}$)} & \textbf{2.22\%} & \textbf{43.95} & \textbf{30.46} & 0.102 \\
-      & Smooth ($2.0{\times}$)           &  2.25\% & 44.95 & 26.93 & 0.101 \\
-      & Edge/Curv ($0.75{\times}$)       &  2.54\% & 43.98 & 30.37 & 0.102 \\
-      & Edge/Curv ($1.50{\times}$)       &  1.71\% & 43.83 & 30.92 & 0.098 \\
-    \midrule
-    \multirow{6}{*}{M1}
-      & Reset Off ($A{=}0$)            &  7.78\% & 45.39 & 21.50 & 0.195 \\
-      & Smooth ($0.5{\times}$)           &  5.20\% & 45.39 & 21.51 & 0.168 \\
-      & \textbf{Default ($1.0{\times}$)} & \textbf{4.91\%} & \textbf{45.38} & \textbf{21.51} & 0.167 \\
-      & Smooth ($2.0{\times}$)           &  4.69\% & 45.38 & 21.52 & 0.165 \\
-      & Edge/Curv ($0.75{\times}$)       &  5.33\% & 45.39 & 21.50 & 0.169 \\
-      & Edge/Curv ($1.50{\times}$)       &  4.44\% & 45.37 & 21.55 & 0.162 \\
-    \midrule
-    \textbf{Scene} & \textbf{EWA Parameter} & \textbf{Sparse} & \textbf{PSNR-W} & \textbf{Edge} & \textbf{ms} \\
-    \midrule
-    \multirow{5}{*}{S2}
-      & $\sigma_r = 0.28$              & 21.688\% & 49.933 & 5.44 & 0.086 \\
-      & \textbf{Default ($0.35, 0.04$)}& 21.688\% & 49.933 & 5.44 & 0.076 \\
-      & $\sigma_r = 0.42$              & 21.688\% & 49.933 & 5.44 & 0.075 \\
-      & $\tau_v = 0.02$                & 21.687\% & 49.935 & 5.44 & 0.085 \\
-      & $\tau_v = 0.08$                & 21.688\% & 49.932 & 5.44 & 0.075 \\
-    \midrule
-    \multirow{5}{*}{S6}
-      & $\sigma_r = 0.28$              &  2.183\% & 43.946 & 30.48 & 0.102 \\
-      & \textbf{Default ($0.35, 0.04$)}&  2.216\% & 43.953 & 30.46 & 0.104 \\
-      & $\sigma_r = 0.42$              &  2.245\% & 43.957 & 30.44 & 0.121 \\
-      & $\tau_v = 0.02$                &  2.216\% & 43.953 & 30.46 & 0.102 \\
-      & $\tau_v = 0.08$                &  2.216\% & 43.953 & 30.46 & 0.102 \\
-    \midrule
-    \multirow{5}{*}{M1}
-      & $\sigma_r = 0.28$              &  4.913\% & 45.376 & 21.52 & 0.166 \\
-      & \textbf{Default ($0.35, 0.04$)}& \textbf{4.907\%} & \textbf{45.384} & \textbf{21.51} & 0.168 \\
-      & $\sigma_r = 0.42$              &  4.892\% & 45.372 & 21.54 & 0.167 \\
-      & $\tau_v = 0.02$                &  4.907\% & 45.384 & 21.51 & 0.165 \\
-      & $\tau_v = 0.08$                &  4.907\% & 45.384 & 21.51 & 0.167 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+    % Panel (b): EWA Calibration Ring L1
+    \begin{axis}[
+      name=axE,
+      at={(axR.south east)},
+      anchor=south west,
+      xshift=1.55cm,
+      scale only axis,
+      width=6.35cm,
+      height=4.45cm,
+      ybar=2pt,
+      bar width=11pt,
+      ymin=0, ymax=4.85,
+      enlarge x limits=0.35,
+      symbolic x coords={M1,S6},
+      xtick=data,
+      ylabel={$1$-px Ring $L_1$ ($\times 10^{-3}\downarrow$)},
+      xlabel={Minified Scene (Pass~1 EWA Proxy Ablation)},
+      title={\textbf{(b) EWA Proxy Calibration: Outer-Ring Error}},
+      title style={font=\scriptsize, yshift=-3pt},
+      ymajorgrids=true,
+      grid style={line width=.15pt, draw=gray!25},
+      tick label style={font=\scriptsize},
+      label style={font=\scriptsize},
+      nodes near coords,
+      every node near coord/.append style={font=\tiny, yshift=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=2},
+      legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, inner sep=1.5pt, draw=black!35, fill=white},
+      legend cell align={left},
+    ]
+      \addplot[draw=blue!80!black, fill=blue!65] coordinates {(M1,1.20) (S6,3.30)};
+      \addlegendentry{\textbf{Calib.\ ($g(f), 1/12$)}}
+      \addplot[draw=teal!80!black, fill=teal!45] coordinates {(M1,1.40) (S6,3.39)};
+      \addlegendentry{No $g(f)$ ($f_{\text{eff}}{=}f$)}
+      \addplot[draw=orange!80!black, fill=orange!45] coordinates {(M1,1.27) (S6,3.22)};
+      \addlegendentry{Alt.\ $v_{\text{box}}{=}1/6$}
+      \addplot[draw=red!75!black, fill=red!45] coordinates {(M1,2.31) (S6,3.85)};
+      \addlegendentry{Uncalib.\ ($v_{\text{box}}{=}0$)}
+    \end{axis}
+  \end{tikzpicture}%
+  }
+  \caption{\textbf{Local component ablations (canonical RTX~5060 session, $1280{\times}720$ \texttt{RGBA16F}).} (a)~Enabling Conflict MRT opaque reset ($K_A{=}1$) cuts active stencil coverage by $37\%$ on \textbf{M1} ($7.78\% \to 4.91\%$) and $23\%$ on \textbf{S5} while preserving opaque-silhouette classification ($+4.75$\,dB on \textbf{S3-Stripe}, $+4.76$\,dB on \textbf{S6}). (b)~The default $(g(f), v_{\text{box}}{=}1/12)$ proxy minimizes $1$-px outer-ring $L_1$ error on \textbf{M1} ($1.20$ vs.\ $2.31{\times}10^{-3}$ uncalibrated) and closely matches $v_{\text{box}}{=}1/6$ on \textbf{S6} ($3.30$ vs.\ $3.22$). Complete mask-filter, reset, threshold, and $(\sigma_r,\tau_v)$ sweeps appear in Appendix~\ref{app:full_tables} (Table~\ref{tab:local_ablation}).}
+  \label{fig:ablation_summary}
+\end{figure}
 
 \paragraph{Mask Kernel, Fractional-LOD Proxy, Opaque Reset, and Sensitivity.}
-Table~\ref{tab:local_ablation} isolates four local mechanisms in one canonical session (\textbf{M1} defaults span $0.166$--$0.168$\,ms). First, single-tap bilinear mask-atlas lookup beats optional $4$-tap triangular feathering on \textbf{M1} ($45.38$ vs.\ $45.03$\,dB), \textbf{S4} ($71.56$ vs.\ $69.91$\,dB), and \textbf{S6} ($43.95$ vs.\ $43.93$\,dB). Second, the $(g(f), v_{\text{box}}{=}1/12)$ proxy acts as a cross-content compromise: disabling $g(f)$ raises \textbf{M1} outer-ring $L_1$ error ($1.20 \to 1.40$), removing $v_{\text{box}}$ raises \textbf{M1} ring error to $2.31$ while gaining $+1.04$\,dB on \textbf{S2}, and $v_{\text{box}}{=}1/6$ trims \textbf{S6} ring error slightly ($3.22$ vs.\ $3.30$). Third, $K_A{=}1$ opaque labeling both culls occluded work (disabling it lifts sparse coverage on \textbf{M1} from $4.91\%$ to $7.78\%$ and on \textbf{S5} from $13.80\%$ to $17.92\%$) and preserves opaque-silhouette detection (losing $oq(\mathbf{p})$ drops \textbf{S5} by $-0.97$\,dB, \textbf{S3-Stripe} by $-4.75$\,dB, and \textbf{S6} by $-4.76$\,dB). Fourth, sweeping $(\tau_\alpha,\tau_L,\tau_\kappa)$ across $[0.75\times,1.50\times]$ shifts PSNR-W by $\le 0.02$\,dB on \textbf{M1} ($\le 0.18$\,dB on \textbf{S5}/\textbf{S6}), and $\sigma_r \in [0.28,0.42]$ peaks at $0.35$ on \textbf{M1} ($45.384$\,dB) with minor shifts on \textbf{S2}/\textbf{S6}.
+Fig.~\ref{fig:ablation_summary} (complete sweeps in Appendix~\ref{app:full_tables}, Table~\ref{tab:local_ablation}) isolates four local mechanisms in one canonical session (\textbf{M1} defaults span $0.166$--$0.168$\,ms). First, single-tap bilinear mask-atlas lookup beats optional $4$-tap triangular feathering on \textbf{M1} ($45.38$ vs.\ $45.03$\,dB), \textbf{S4} ($71.56$ vs.\ $69.91$\,dB), and \textbf{S6} ($43.95$ vs.\ $43.93$\,dB). Second, the $(g(f), v_{\text{box}}{=}1/12)$ proxy acts as a cross-content compromise: disabling $g(f)$ raises \textbf{M1} outer-ring $L_1$ error ($1.20 \to 1.40$), removing $v_{\text{box}}$ raises \textbf{M1} ring error to $2.31$ while gaining $+1.04$\,dB on \textbf{S2}, and $v_{\text{box}}{=}1/6$ trims \textbf{S6} ring error slightly ($3.22$ vs.\ $3.30$). Third, $K_A{=}1$ opaque labeling both culls occluded work (disabling it lifts sparse coverage on \textbf{M1} from $4.91\%$ to $7.78\%$ and on \textbf{S5} from $13.80\%$ to $17.92\%$) and preserves opaque-silhouette detection (losing $oq(\mathbf{p})$ drops \textbf{S5} by $-0.97$\,dB, \textbf{S3-Stripe} by $-4.75$\,dB, and \textbf{S6} by $-4.76$\,dB). Fourth, sweeping $(\tau_\alpha,\tau_L,\tau_\kappa)$ across $[0.75\times,1.50\times]$ shifts PSNR-W by $\le 0.02$\,dB on \textbf{M1} ($\le 0.18$\,dB on \textbf{S5}/\textbf{S6}), and $\sigma_r \in [0.28,0.42]$ peaks at $0.35$ on \textbf{M1} ($45.384$\,dB) with minor shifts on \textbf{S2}/\textbf{S6}.
 
 \subsection{GPU Execution Performance and Memory Scaling}
 \label{sec:perf}
 
-\begin{table}[t!]
-  \centering
-  \caption{Clean single-session resident GPU timings under stabilized P1 boost clocks ($2{,}805$--$2{,}820$\,MHz core, $13{,}801$\,MHz memory; median over $120$ frames after $240$ warmup on RTX~5060, $8$\,GiB VRAM, Vulkan~1.4.351 / Rust \texttt{wgpu}, $1$\,B/px \texttt{VK\_FORMAT\_S8\_UINT}, resolve/blit included), unbatched HAL CPU command recording (\textit{CPU Rec.}), and \textit{Aux + Mask VRAM} beyond shared $1\times$ \texttt{RGBA16F}. Per-sample MSAA abbreviations: \textit{PS-$16{\times}$} ($\Delta\text{LOD}{=}{-}1$, $16{\times}$ Aniso), \textit{Crop PS-$16{\times}$} (identically $64$\,px-cropped), and \textit{PS-EWA} ($\Delta\text{LOD}\in\{0,-1\}$). Bottom: same-framing $1080$p overlay ($256{\times}576 = 7.1\%$ viewport).}
-  \label{tab:perf}
-  \scriptsize
-  \setlength{\tabcolsep}{2.4pt}
-  \renewcommand{\arraystretch}{0.86}
-  \setlength{\aboverulesep}{0.25ex}
-  \setlength{\belowrulesep}{0.25ex}
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}llrrrrrrr@{}}
-    \toprule
-    \textbf{Resolution / Framing} & \textbf{Method} & \shortstack[r]{\textbf{GPU}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Pass 1}\\\textbf{/ Base}} & \textbf{Classify} & \shortstack[r]{\textbf{Sparse}\\\textbf{Draws}} & \shortstack[r]{\textbf{Resolve}\\\textbf{/ Blit}} & \shortstack[r]{\textbf{CPU Rec.}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Aux + Mask}\\\textbf{(MiB)}} \\
-    \midrule
-    \multirow{15}{*}{\shortstack[l]{$1280\times 720$\\Portrait (M1)}}
-      & $1\times$ Trilinear                 & 0.047 & 0.031 & ---   & ---   & 0.016 & 0.58 & 0.00 + 3.70 \\
-      & $8\times$ HW Aniso                  & 0.075 & 0.058 & ---   & ---   & 0.016 & 0.73 & 0.00 + 3.70 \\
-      & $16\times$ HW Aniso                 & 0.075 & 0.058 & ---   & ---   & 0.016 & 0.82 & 0.00 + 3.70 \\
-      & $1\times$ EWA-Only                  & 0.083 & 0.067 & ---   & ---   & 0.017 & 0.74 & 0.00 + 3.70 \\
-      & $8\times$ Aniso + FXAA$^\parallel$  & 0.109 & 0.056 & ---   & ---   & 0.052 & 0.77 & 3.52 + 3.70 \\
-      & $4\times$ MSAA (Atlas-Mask)         & 0.128 & 0.111 & ---   & ---   & 0.016 & 0.57 & 28.12 + 2.38 \\
-      & SMAA $1\times$                      & 0.145 & 0.056 & ---   & ---   & 0.089 & 0.80 & 5.27 + 3.70 \\
-      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.156} & 0.062 & 0.011 & 0.061 & 0.023 & 1.08 & \textbf{16.17 + 3.70} \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.184 & 0.106 & --- & --- & 0.079 & 0.71 & 28.12 + 13.32 \\
-      & $4\times$ MSAA (Crop PS-$16{\times}$) & 0.187 & 0.172 & --- & --- & 0.016 & 0.53 & 11.25 + 2.38 \\
-      & $4\times$ MSAA (PS-$16{\times}$, $-1$) & 0.203 & 0.187 & --- & --- & 0.016 & 0.49 & 28.12 + 2.38 \\
-      & $4\times$ MSAA (PS-EWA, $0$)        & 0.240 & 0.223 & --- & --- & 0.017 & 0.44 & 28.12 + 2.38 \\
-      & $4\times$ MSAA (PS-EWA, $-1$)       & 0.326 & 0.309 & --- & --- & 0.017 & 0.55 & 28.12 + 2.38 \\
-      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 0.731 & 0.424 & --- & --- & 0.308 & 0.79 & 112.50 + 50.04 \\
-      & $4\times$ MSAA (Pooled, Mitch.)     & 0.860 & 0.844 & ---   & ---   & 0.016 & 4.44 & 32.52 + 0.00 \\
-    \midrule
-    \multirow{15}{*}{\shortstack[l]{$1920\times 1080$\\Portrait (M1)}}
-      & $16\times$ HW Aniso                 & 0.116 & 0.082 & ---   & ---   & 0.034 & 0.66 & 0.00 + 7.25 \\
-      & $8\times$ HW Aniso                  & 0.117 & 0.083 & ---   & ---   & 0.034 & 0.75 & 0.00 + 7.25 \\
-      & $1\times$ Trilinear                 & 0.120 & 0.086 & ---   & ---   & 0.034 & 0.66 & 0.00 + 7.25 \\
-      & $8\times$ Aniso + FXAA$^\parallel$  & 0.194 & 0.082 & ---   & ---   & 0.112 & 0.69 & 7.91 + 7.25 \\
-      & $1\times$ EWA-Only                  & 0.241 & 0.205 & ---   & ---   & 0.035 & 0.59 & 0.00 + 7.25 \\
-      & $4\times$ MSAA (Atlas-Mask)         & 0.268 & 0.232 & ---   & ---   & 0.035 & 0.40 & 63.28 + 4.12 \\
-      & SMAA $1\times$                      & 0.269 & 0.082 & ---   & ---   & 0.187 & 0.70 & 11.87 + 7.25 \\
-      & $4\times$ MSAA (Crop PS-$16{\times}$) & 0.416 & 0.381 & --- & --- & 0.035 & 0.39 & 19.84 + 4.12 \\
-      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.419} & 0.214 & 0.024 & 0.130 & 0.052 & 0.96 & \textbf{30.23 + 7.25} \\
-      & $4\times$ MSAA (PS-$16{\times}$, $-1$) & 0.456 & 0.421 & --- & --- & 0.035 & 0.38 & 63.28 + 4.12 \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.464 & 0.289 & --- & --- & 0.174 & 0.82 & 63.28 + 28.75 \\
-      & $4\times$ MSAA (PS-EWA, $-1$)       & 0.562 & 0.527 & --- & --- & 0.035 & 0.54 & 63.28 + 4.12 \\
-      & $4\times$ MSAA (PS-EWA, $0$)        & 0.567 & 0.532 & --- & --- & 0.035 & 0.42 & 63.28 + 4.12 \\
-      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 1.428 & 0.742 & --- & --- & 0.686 & 0.72 & 253.12 + 110.68 \\
-      & $4\times$ MSAA (Pooled, Mitch.)     & 1.514 & 1.476 & ---   & ---   & 0.035 & 2.88 & 73.17 + 0.00 \\
-    \midrule
-    \multirow{15}{*}{\shortstack[l]{$2560\times 1440$\\Portrait (M1)}}
-      & $1\times$ Trilinear                 & 0.172 & 0.111 & ---   & ---   & 0.061 & 0.71 & 0.00 + 13.32 \\
-      & $16\times$ HW Aniso                 & 0.173 & 0.113 & ---   & ---   & 0.060 & 0.75 & 0.00 + 13.32 \\
-      & $8\times$ HW Aniso                  & 0.174 & 0.113 & ---   & ---   & 0.060 & 0.70 & 0.00 + 13.32 \\
-      & $1\times$ EWA-Only                  & 0.309 & 0.248 & ---   & ---   & 0.062 & 0.53 & 0.00 + 13.32 \\
-      & $8\times$ Aniso + FXAA$^\parallel$  & 0.315 & 0.116 & ---   & ---   & 0.199 & 0.84 & 14.06 + 13.32 \\
-      & SMAA $1\times$                      & 0.400 & 0.104 & ---   & ---   & 0.295 & 0.84 & 21.09 + 13.32 \\
-      & $4\times$ MSAA (Atlas-Mask)         & 0.413 & 0.351 & ---   & ---   & 0.061 & 0.45 & 112.50 + 8.23 \\
-      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.552} & 0.259 & 0.035 & 0.168 & 0.089 & 1.05 & \textbf{56.39 + 13.32} \\
-      & $4\times$ MSAA (Crop PS-$16{\times}$) & 0.645 & 0.584 & --- & --- & 0.061 & 0.49 & 37.62 + 8.23 \\
-      & $4\times$ MSAA (PS-$16{\times}$, $-1$) & 0.712 & 0.651 & --- & --- & 0.061 & 0.53 & 112.50 + 8.23 \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.725 & 0.424 & --- & --- & 0.301 & 0.78 & 112.50 + 50.04 \\
-      & $4\times$ MSAA (PS-EWA, $-1$)       & 0.830 & 0.768 & --- & --- & 0.061 & 0.48 & 112.50 + 8.23 \\
-      & $4\times$ MSAA (PS-EWA, $0$)        & 0.885 & 0.823 & --- & --- & 0.061 & 0.44 & 112.50 + 8.23 \\
-      & $4\times$ MSAA (Pooled, Mitch.)     & 2.330 & 2.264 & ---   & ---   & 0.061 & 2.60 & 130.08 + 0.00 \\
-      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 2.516 & 1.290 & --- & --- & 1.227 & 1.56 & 450.00 + 164.00 \\
-    \bottomrule
-  \end{tabular}}
-\end{table}
-
-\begin{table}[t!]
-  \centering
-  \addtocounter{table}{-1}
-  \renewcommand{\theHtable}{\arabic{table}.continued}
-  \caption{(Continued) Resident GPU timings, CPU command recording, and \textit{Aux + Mask VRAM} for $4$K portrait and same-framing $1080$p foreground overlay ($256{\times}576 = 7.1\%$ viewport).}
-  \label{tab:perf_cont}
-  \scriptsize
-  \setlength{\tabcolsep}{2.4pt}
-  \renewcommand{\arraystretch}{0.86}
-  \setlength{\aboverulesep}{0.25ex}
-  \setlength{\belowrulesep}{0.25ex}
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}llrrrrrrr@{}}
-    \toprule
-    \textbf{Resolution / Framing} & \textbf{Method} & \shortstack[r]{\textbf{GPU}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Pass 1}\\\textbf{/ Base}} & \textbf{Classify} & \shortstack[r]{\textbf{Sparse}\\\textbf{Draws}} & \shortstack[r]{\textbf{Resolve}\\\textbf{/ Blit}} & \shortstack[r]{\textbf{CPU Rec.}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Aux + Mask}\\\textbf{(MiB)}} \\
-    \midrule
-    \multirow{15}{*}{\shortstack[l]{$3840\times 2160$\\($4$K, Portrait)}}
-      & $1\times$ Trilinear                 & 0.397 & 0.265 & ---   & ---   & 0.132 & 1.41 & 0.00 + 28.75 \\
-      & $16\times$ HW Aniso                 & 0.417 & 0.283 & ---   & ---   & 0.134 & 1.06 & 0.00 + 28.75 \\
-      & $8\times$ HW Aniso                  & 0.420 & 0.288 & ---   & ---   & 0.132 & 1.48 & 0.00 + 28.75 \\
-      & $1\times$ EWA-Only                  & 0.535 & 0.401 & ---   & ---   & 0.134 & 0.80 & 0.00 + 28.75 \\
-      & $8\times$ Aniso + FXAA$^\parallel$  & 0.708 & 0.283 & ---   & ---   & 0.424 & 0.97 & 31.64 + 28.75 \\
-      & $4\times$ MSAA (Atlas-Mask)         & 0.896 & 0.761 & ---   & ---   & 0.135 & 0.44 & 253.12 + 18.04 \\
-      & SMAA $1\times$                      & 0.897 & 0.282 & ---   & ---   & 0.614 & 1.01 & 47.46 + 28.75 \\
-      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.977} & 0.444 & 0.076 & 0.264 & 0.193 & 1.23 & \textbf{120.94 + 28.75} \\
-      & $4\times$ MSAA (Crop PS-$16{\times}$) & 1.359 & 1.226 & --- & --- & 0.133 & 0.68 & 79.38 + 18.04 \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 1.468 & 0.765 & --- & --- & 0.702 & 0.74 & 253.12 + 110.68 \\
-      & $4\times$ MSAA (PS-$16{\times}$, $-1$) & 1.520 & 1.385 & --- & --- & 0.135 & 0.50 & 253.12 + 18.04 \\
-      & $4\times$ MSAA (PS-EWA, $-1$)       & 1.695 & 1.559 & --- & --- & 0.135 & 0.51 & 253.12 + 18.04 \\
-      & $4\times$ MSAA (PS-EWA, $0$)        & 1.949 & 1.814 & --- & --- & 0.135 & 0.39 & 253.12 + 18.04 \\
-      & $4\times$ MSAA (Pooled, Mitch.)     & 5.044 & 4.909 & ---   & --- & 0.135 & 3.11 & 292.68 + 0.00 \\
-      & $4{\times}4$ SSAA ($16$-spp, Bilin.)$^\dagger$ & 5.654 & 2.891 & --- & --- & 2.765 & 0.95 & 1012.50 + 489.91 \\
-    \midrule
-    \multicolumn{9}{@{}l}{\textit{Same-Framing $1080$p Foreground Overlay Study ($1920\times 1080$, \textbf{M1} occupying $256{\times}576 = 7.1\%$ viewport)}} \\
-    \midrule
-    \multirow{14}{*}{\shortstack[l]{$1920\times 1080$\\Overlay (M1)}}
-      & $1\times$ Trilinear                 & 0.051 & 0.017 & ---   & ---   & 0.034 & 0.60 & 0.00 + 2.52 \\
-      & $8\times$ HW Aniso                  & 0.051 & 0.018 & ---   & ---   & 0.034 & 0.66 & 0.00 + 2.52 \\
-      & $16\times$ HW Aniso                 & 0.052 & 0.018 & ---   & ---   & 0.034 & 0.56 & 0.00 + 2.52 \\
-      & $1\times$ EWA-Only                  & 0.062 & 0.028 & ---   & ---   & 0.034 & 0.70 & 0.00 + 2.52 \\
-      & \textbf{CESAA Cropped (MSAA4x)}     & \textbf{0.107} & 0.032 & 0.006 & 0.033 & 0.037 & 0.82 & \textbf{12.97 + 2.52} \\
-      & $4\times$ MSAA (Crop Color+Atlas)   & 0.109 & 0.076 & ---   & ---   & 0.034 & 0.71 & 4.50 + 0.85 \\
-      & $4\times$ MSAA (Crop PS-$16{\times}$) & 0.119 & 0.085 & --- & --- & 0.034 & 0.62 & 4.50 + 0.85 \\
-      & $8\times$ Aniso + FXAA$^\parallel$  & 0.125 & 0.018 & ---   & ---   & 0.108 & 0.61 & 7.91 + 2.52 \\
-      & CESAA Cropped (4-Tap Var.)          & 0.129 & 0.032 & 0.006 & 0.052 & 0.040 & 1.93 & 12.55 + 2.52 \\
-      & $4\times$ MSAA (Atlas-Mask Full)    & 0.165 & 0.130 & ---   & ---   & 0.034 & 0.42 & 63.28 + 0.85 \\
-      & SMAA $1\times$                      & 0.168 & 0.018 & ---   & ---   & 0.151 & 0.59 & 11.87 + 2.52 \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.216 & 0.043 & ---   & ---   & 0.173 & 0.63 & 63.28 + 9.84 \\
-      & $4\times$ MSAA (Crop Color+Pool)    & 0.528 & 0.494 & ---   & ---   & 0.034 & 2.51 & 5.20 + 0.00 \\
-      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 0.825 & 0.144 & ---  & ---   & 0.681 & 0.70 & 253.12 + 37.12 \\
-    \bottomrule
-  \end{tabular}}
-  \par\vspace{3pt}\raggedright\scriptsize $^\parallel$FXAA~3.11 uses an internal $4$\,B/px \texttt{RGBA8} staging buffer ($3.52$, $7.91$, $14.06$, and $31.64$\,MiB from $720$p to $4$K) reported alongside SMAA~$1\times$'s $6$\,B/px scratch. CESAA IQR across $720$p--$4$K is $0.0086$, $0.0074$, $0.0060$, and $0.0029$\,ms (sub-$0.17$\,ms $720$p WDDM jitter yields a $0.010$--$0.012$\,ms offset vs.\ Table~\ref{tab:local_ablation}). Under cross-platform \texttt{D24S8} fallback ($b_s{=}4$\,B/px, Eq.~\eqref{eq:msaa4x_mem}), CESAA logical Aux VRAM is $20.39$, $37.68$, $70.50$, and $150.70$\,MiB ($720$p--$4$K portrait; $1.38\times$--$1.68\times$ less than full-frame MSAA) and $14.66$\,MiB ($1080$p overlay; $4.32\times$ less). $^\dagger$At $4$K, $4{\times}4$ SSAA ($5.654$\,ms, IQR $0.2699$\,ms) consumes $1.47$\,GiB ($1012.50 + 489.91$\,MiB) Aux+Mask VRAM vs.\ CESAA's $120.94 + 28.75$\,MiB ($5.79\times$ speedup, $10.04\times$ less total Aux+Mask VRAM). Symmetric \texttt{MeshBatching::Exact} CPU recording (\textit{CPU / GPU ms}) spans: $16{\times}$ HW Aniso ($0.77/0.054$, $0.62/0.098$, $0.65/0.167$, $0.90/0.420$), SMAA~$1\times$ ($1.20/0.125$, $0.58/0.253$, $0.72/0.395$, $0.80/0.897$), $2{\times}2$ SSAA ($0.83/0.185$, $0.73/0.455$, $1.37/0.722$, $0.73/1.447$), and CESAA ($1.14/0.161$, $0.88/0.410$, $0.92/0.549$, $0.89/0.965$) across $720$p--$4$K.
-\end{table}
-
 \begin{figure}[t!]
   \centering
+  \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}
+    % Panel (a): 720p-4K GPU timestamp scaling (preserving all audit_paper.py tokens)
     \begin{axis}[
+      name=axP,
       scale only axis,
-      width=0.60\textwidth,
-      height=5.60cm,
+      width=5.75cm,
+      height=5.95cm,
       xmin=0.85, xmax=4.18,
       clip=false,
       xlabel={Viewport Resolution (Portrait Framing)},
-      ylabel={Median GPU Time (ms, log$_2$ scale)},
+      ylabel={Median GPU Time (ms, $\log_2$ scale)},
+      title={\textbf{(a) M1 GPU Time Scaling ($720$p--$4$K)}},
+      title style={font=\scriptsize, yshift=-3pt},
       xtick={1,2,3,4},
       xticklabels={720p, 1080p, 1440p, 4K},
       ymode=log,
@@ -1082,9 +861,9 @@ Table~\ref{tab:local_ablation} isolates four local mechanisms in one canonical s
       grid style={line width=.1pt, draw=gray!20},
       major grid style={line width=.2pt, draw=gray!45},
       legend to name=perflegend,
-      legend style={font=\tiny, inner sep=1.4pt, column sep=2.5pt, draw=black!40, fill=white, legend columns=3},
+      legend style={font=\tiny, inner sep=1.4pt, column sep=2.5pt, draw=black!40, fill=white, legend columns=5},
       tick label style={font=\scriptsize},
-      label style={font=\footnotesize},
+      label style={font=\scriptsize},
     ]
       \addplot[color=gray!80, mark=square*, thick] coordinates {(1,0.047) (2,0.120) (3,0.172) (4,0.397)};
       \addlegendentry{$1\times$ Tri.}
@@ -1105,31 +884,247 @@ Table~\ref{tab:local_ablation} isolates four local mechanisms in one canonical s
       \addplot[color=red!75!black, mark=x, thick] coordinates {(1,0.731) (2,1.428) (3,2.516) (4,5.654)};
       \addlegendentry{$4{\times}4$ SSAA}
 
-      \node[font=\tiny, anchor=west, inner sep=1pt, text=red!75!black] (lblSs4) at (axis cs:4.36, 7.6) {5.65\,ms ($4{\times}4$)};
-      \draw[red!75!black, thin] (axis cs:4,5.654) -- (axis cs:4.24,5.654) -- (lblSs4.west);
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=red!75!black] (lblSs4) at (axis cs:4.32, 7.6) {5.65\,ms ($4{\times}4$)};
+      \draw[red!75!black, thin] (axis cs:4,5.654) -- (axis cs:4.22,5.654) -- (lblSs4.west);
 
-      \node[font=\tiny, anchor=west, inner sep=1pt, text=cyan!65!black] (lblPool) at (axis cs:4.36, 4.1) {5.04\,ms (Pool)};
-      \draw[cyan!65!black, thin] (axis cs:4,5.044) -- (axis cs:4.24,5.044) -- (lblPool.west);
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=cyan!65!black] (lblPool) at (axis cs:4.32, 4.0) {5.04\,ms (Pool)};
+      \draw[cyan!65!black, thin] (axis cs:4,5.044) -- (axis cs:4.22,5.044) -- (lblPool.west);
 
-      \node[font=\tiny, anchor=west, inner sep=1pt, text=olive!80!black] (lblEwa) at (axis cs:4.36, 2.35) {1.70\,ms (PS+EWA)};
-      \draw[olive!80!black, thin] (axis cs:4,1.695) -- (axis cs:4.24,1.695) -- (lblEwa.west);
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=olive!80!black] (lblEwa) at (axis cs:4.32, 2.35) {1.70\,ms (PS-EWA)};
+      \draw[olive!80!black, thin] (axis cs:4,1.695) -- (axis cs:4.22,1.695) -- (lblEwa.west);
 
-      \node[font=\tiny, anchor=west, inner sep=1pt, text=purple!70!black] (lblSs) at (axis cs:4.36, 1.48) {1.47--1.52\,ms ($2{\times}2$/$16{\times}$)};
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=purple!70!black] (lblSs) at (axis cs:4.32, 1.48) {1.47--1.52 ($2{\times}2$/$16{\times}$)};
       \draw[purple!70!black, thin] (axis cs:4,1.494) -- (lblSs.west);
 
-      \node[font=\tiny, anchor=west, inner sep=1pt, text=blue!75!black] (lblCesaa) at (axis cs:4.36, 0.99) {\textbf{0.98\,ms (CESAA)}};
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=blue!75!black] (lblCesaa) at (axis cs:4.32, 0.99) {\textbf{0.98\,ms (CESAA)}};
       \draw[blue!75!black, thin] (axis cs:4,0.977) -- (lblCesaa.west);
 
-      \node[font=\tiny, anchor=west, inner sep=1pt, text=orange!80!black] (lblAt) at (axis cs:4.36, 0.61) {0.90\,ms (Atlas/SMAA)};
-      \draw[orange!80!black, thin] (axis cs:4,0.896) -- (axis cs:4.24,0.896) -- (lblAt.west);
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=orange!80!black] (lblAt) at (axis cs:4.32, 0.60) {0.90\,ms (Atlas/SMAA)};
+      \draw[orange!80!black, thin] (axis cs:4,0.896) -- (axis cs:4.22,0.896) -- (lblAt.west);
 
-      \node[font=\tiny, anchor=west, inner sep=1pt, text=gray!75!black] (lblTri) at (axis cs:4.36, 0.38) {0.40\,ms ($1\times$ Tri)};
+      \node[font=\tiny, anchor=west, inner sep=1pt, text=gray!75!black] (lblTri) at (axis cs:4.32, 0.38) {0.40\,ms ($1\times$ Tri)};
       \draw[gray!75!black, thin] (axis cs:4,0.397) -- (lblTri.west);
     \end{axis}
-    \node[anchor=south, yshift=4pt] at (current bounding box.north) {\pgfplotslegendfromname{perflegend}};
-  \end{tikzpicture}
-  \caption{GPU timestamp scaling on \textbf{M1} (\texttt{RGBA16F}, NVIDIA RTX~5060 $8$\,GiB VRAM, canonical stabilized session, $240$/$120$ frames) on a continuous $\log_2$ axis. At $4$K, unified single-pass CESAA completes in $0.977$\,ms ($120.94 + 28.75$\,MiB via cropped $4\times$ MSAA + \textit{FusedResolve}), running $5.16\times$ faster than Pooled $4\times$ MSAA ($5.044$\,ms), $1.73\times$ faster than per-sample EWA $4\times$ MSAA ($1.695$\,ms), $1.56\times$ faster than full-frame PS $16\times$-Aniso MSAA ($1.520$\,ms, $2.09\times$ less Aux VRAM), $1.50\times$ faster than hardware bilinear $2{\times}2$ SSAA ($4$-spp, $1.468$\,ms), and $1.39\times$ faster than symmetrically cropped PS $16\times$ MSAA ($1.359$\,ms, $79.38 + 18.04$\,MiB), while outrunning hardware bilinear $4{\times}4$ SSAA ($5.654$\,ms, $1.47$\,GiB) by $5.79\times$.}
+
+    % Panel (b) top: 4K Aux VRAM (S8 vs D24S8)
+    \begin{axis}[
+      name=axV,
+      at={(axP.north east)},
+      anchor=north west,
+      xshift=4.95cm,
+      scale only axis,
+      width=5.15cm,
+      height=2.45cm,
+      xbar,
+      bar shift=0pt,
+      bar width=7.0pt,
+      xmin=0, xmax=355,
+      enlarge y limits=0.16,
+      symbolic y coords={Pool,Full,D24S8,S8,Crop},
+      ytick={Pool,Full,D24S8,S8,Crop},
+      yticklabels={Pooled MSAA,Full PS/$2{\times}2$,\textbf{CESAA (D24S8)},\textbf{CESAA (S8)},Crop PS-$16\times$},
+      xlabel={$4$K Auxiliary VRAM (MiB $\downarrow$)},
+      title={\textbf{(b) M1 $4$K Aux VRAM (\texttt{S8} vs.\ \texttt{D24S8})}},
+      title style={font=\scriptsize, yshift=-3pt},
+      xmajorgrids=true,
+      grid style={line width=.15pt, draw=gray!25},
+      tick label style={font=\scriptsize},
+      label style={font=\scriptsize},
+      nodes near coords,
+      every node near coord/.append style={font=\tiny, anchor=west, xshift=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=1},
+    ]
+      \addplot[draw=teal!80!black, fill=teal!40] coordinates {(79.38,Crop)};
+      \addplot[draw=blue!80!black, fill=blue!65] coordinates {(120.94,S8)};
+      \addplot[draw=blue!65!black, fill=blue!30] coordinates {(150.70,D24S8)};
+      \addplot[draw=purple!75!black, fill=purple!35] coordinates {(253.12,Full)};
+      \addplot[draw=cyan!70!black, fill=cyan!35] coordinates {(292.68,Pool)};
+    \end{axis}
+
+    % Panel (c) bottom: CESAA 4K Stage Breakdown
+    \begin{axis}[
+      name=axS,
+      at={(axP.south east)},
+      anchor=south west,
+      xshift=4.95cm,
+      yshift=0.75cm,
+      scale only axis,
+      width=5.15cm,
+      height=0.95cm,
+      xbar stacked,
+      bar width=12pt,
+      xmin=0, xmax=1.08,
+      ymin=0.4, ymax=1.6,
+      ytick={1},
+      yticklabels={\textbf{CESAA}},
+      xlabel={Stage GPU Time (ms; total $0.977$\,ms)},
+      title={\textbf{(c) CESAA $4$K Stage Breakdown}},
+      title style={font=\scriptsize, yshift=-4pt},
+      xmajorgrids=true,
+      grid style={line width=.15pt, draw=gray!25},
+      tick label style={font=\scriptsize},
+      label style={font=\scriptsize},
+      legend style={at={(0.5,-1.10)}, anchor=north, font=\tiny, inner sep=1pt, draw=black!35, fill=white, legend columns=2},
+      legend cell align={left},
+    ]
+      \addplot[draw=blue!80!black, fill=blue!55] coordinates {(0.444,1)};
+      \addlegendentry{Pass 1 (0.444)}
+      \addplot[draw=orange!80!black, fill=orange!60] coordinates {(0.076,1)};
+      \addlegendentry{Classify (0.076)}
+      \addplot[draw=teal!80!black, fill=teal!55] coordinates {(0.264,1)};
+      \addlegendentry{Sparse (0.264)}
+      \addplot[draw=purple!75!black, fill=purple!45] coordinates {(0.193,1)};
+      \addlegendentry{Resolve (0.193)}
+    \end{axis}
+
+    \node[anchor=south, yshift=5pt] at (current bounding box.north) {\pgfplotslegendfromname{perflegend}};
+  \end{tikzpicture}%
+  }
+  \caption{\textbf{Vulkan \textbf{M1} GPU scaling, $4$K Auxiliary VRAM, and CESAA stage breakdown (\texttt{RGBA16F}, RTX~5060, canonical stabilized session, $240$/$120$ frames).} (a)~CESAA scales monotonically from $0.156$ to $0.977$\,ms across $720$p--$4$K, outrunning cropped PS-$16\times$ ($1.39\times$), $2{\times}2$ SSAA ($1.50\times$), full PS-$16\times$ ($1.56\times$), PS-EWA ($1.73\times$), Pooled MSAA ($5.16\times$), and $4{\times}4$ SSAA ($5.79\times$) at $4$K. (b)~At $4$K portrait crop, CESAA cuts Aux VRAM $2.09\times$ on native \texttt{S8\_UINT} ($120.94$\,MiB) and $1.68\times$ under cross-platform \texttt{D24S8} fallback ($150.70$\,MiB) vs.\ full-frame MSAA/SSAA ($253.12$\,MiB). (c)~Stage breakdown shows Pass~2 sparse replay ($0.264$\,ms) accounts for $27\%$ of CESAA's $4$K GPU time. Full $74$-row timings across $720$p--$4$K and $1080$p overlay appear in Appendix~\ref{app:full_tables} (Table~\ref{tab:perf}).}
   \label{fig:perf_scaling}
+\end{figure}
+
+\begin{table}[t!]
+  \centering
+  \caption{Headline Vulkan \textbf{M1} performance and Auxiliary VRAM summary ($4$K portrait and $1080$p overlay, RTX~5060, stabilized P1 boost clocks, \texttt{RGBA16F}). Complete $74$-row per-stage timings across $720$p--$4$K appear in Appendix~\ref{app:full_tables} (Table~\ref{tab:perf}).}
+  \label{tab:perf_summary}
+  \scriptsize
+  \setlength{\tabcolsep}{3.2pt}
+  \renewcommand{\arraystretch}{0.86}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    \textbf{Framing} & \textbf{Method} & \shortstack[r]{\textbf{GPU}\\\textbf{(ms)}} & \shortstack[r]{\textbf{CPU Rec.}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Aux \texttt{S8} + Mask}\\\textbf{(MiB)}} & \shortstack[r]{\textbf{Aux \texttt{D24S8}}\\\textbf{(MiB)}} \\
+    \midrule
+    \multirow{8}{*}{\shortstack[l]{$3840\times 2160$\\($4$K Portrait)}}
+      & $1\times$ EWA-Only                  & 0.535 & 0.80 &   0.00 + 28.75 &   0.00 \\
+      & $4\times$ MSAA (Atlas-Mask)         & 0.896 & 0.44 & 253.12 + 18.04 & 253.12 \\
+      & SMAA $1\times$                      & 0.897 & 1.01 &  47.46 + 28.75 &  47.46 \\
+      & \textbf{CESAA (Unified MSAA4x)}   & \textbf{0.977} & 1.23 & \textbf{120.94 + 28.75} & \textbf{150.70} \\
+      & $4\times$ MSAA (Crop PS-$16\times$) & 1.359 & 0.68 &  79.38 + 18.04 &  79.38 \\
+      & $2{\times}2$ SSAA ($4$-spp)       & 1.468 & 0.74 & 253.12 + 110.68 & 253.12 \\
+      & $4\times$ MSAA (PS-$16\times$, $-1$)& 1.520 & 0.50 & 253.12 + 18.04 & 253.12 \\
+      & $4\times$ MSAA (PS-EWA, $-1$)       & 1.695 & 0.51 & 253.12 + 18.04 & 253.12 \\
+    \midrule
+    \multirow{3}{*}{\shortstack[l]{$1920\times 1080$\\Overlay ($7.1\%$)}}
+      & \textbf{CESAA Cropped (MSAA4x)}   & \textbf{0.107} & 0.82 & \textbf{12.97 + 2.52} & \textbf{14.66} \\
+      & $4\times$ MSAA (Crop PS-$16\times$) & 0.119 & 0.62 &   4.50 + 0.85 &   4.50 \\
+      & $2{\times}2$ SSAA ($4$-spp)       & 0.216 & 0.63 &  63.28 + 9.84 &  63.28 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[t!]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}
+    % Panel (a): D3D12 S5 (100% crop) 2-in-flight Wall-Clock
+    \begin{axis}[
+      name=axD1,
+      scale only axis,
+      width=6.35cm,
+      height=5.70cm,
+      ybar=1.2pt,
+      bar width=5.6pt,
+      ymin=0, ymax=4.85,
+      enlarge x limits=0.25,
+      symbolic x coords={1080p,1440p,4K},
+      xtick=data,
+      ylabel={$2$-in-Flight Wall-Clock (ms/frame $\downarrow$)},
+      xlabel={Viewport Resolution (Public D3D12 \textbf{S5}, $100\%$ Crop)},
+      title={\textbf{(a) D3D12 S5 Pipelined Wall-Clock ($1080$p--$4$K)}},
+      title style={font=\scriptsize, yshift=-3pt},
+      ymajorgrids=true,
+      grid style={line width=.15pt, draw=gray!25},
+      tick label style={font=\scriptsize},
+      label style={font=\scriptsize},
+      legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, inner sep=1.5pt, draw=black!35, fill=white, legend columns=2},
+      legend cell align={left},
+    ]
+      \addplot[draw=gray!70!black, fill=gray!35] coordinates {(1080p,0.532) (1440p,0.732) (4K,1.322)};
+      \addlegendentry{$1\times$ EWA}
+      \addplot[draw=blue!80!black, fill=blue!65] coordinates {(1080p,0.892) (1440p,1.361) (4K,2.643)};
+      \addlegendentry{\textbf{CESAA}}
+      \addplot[draw=purple!75!black, fill=purple!40] coordinates {(1080p,1.039) (1440p,1.819) (4K,3.707)};
+      \addlegendentry{$2{\times}2$ SSAA}
+      \addplot[draw=teal!80!black, fill=teal!45] coordinates {(1080p,1.124) (1440p,1.929) (4K,3.856)};
+      \addlegendentry{Full PS-$16\times$}
+      \addplot[draw=olive!80!black, fill=olive!45] coordinates {(1080p,1.297) (1440p,2.130) (4K,4.019)};
+      \addlegendentry{Full PS-EWA}
+
+      \node[font=\tiny\bfseries, text=blue!80!black, align=center] at (axis cs:4K,4.42) {$1.40\times$--$1.52\times$\\[-1pt]faster ($4$K)};
+    \end{axis}
+
+    % Panel (b) top: D3D12 S6 4K Wall-Clock
+    \begin{axis}[
+      name=axD2,
+      at={(axD1.north east)},
+      anchor=north west,
+      xshift=3.25cm,
+      scale only axis,
+      width=5.45cm,
+      height=2.20cm,
+      xbar,
+      bar shift=0pt,
+      bar width=5.2pt,
+      xmin=0, xmax=0.80,
+      enlarge y limits=0.14,
+      symbolic y coords={FPS16,FPSEWA,CPS16,SSAA,CESAA,EWA},
+      ytick={FPS16,FPSEWA,CPS16,SSAA,CESAA,EWA},
+      yticklabels={Full PS-$16\times$,Full PS-EWA,Crop PS-$16\times$,$2{\times}2$ SSAA,\textbf{CESAA},$1\times$ EWA},
+      xlabel={$4$K Wall-Clock (ms/frame $\downarrow$)},
+      title={\textbf{(b) D3D12 S6 ($34.8\%$ Crop) $4$K Wall-Clock}},
+      title style={font=\scriptsize, yshift=-3pt},
+      xmajorgrids=true,
+      grid style={line width=.15pt, draw=gray!25},
+      tick label style={font=\scriptsize},
+      label style={font=\scriptsize},
+      nodes near coords,
+      every node near coord/.append style={font=\tiny, anchor=west, xshift=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=3},
+    ]
+      \addplot[draw=gray!70!black, fill=gray!35] coordinates {(0.285,EWA)};
+      \addplot[draw=blue!80!black, fill=blue!65] coordinates {(0.581,CESAA)};
+      \addplot[draw=purple!75!black, fill=purple!40] coordinates {(0.636,SSAA)};
+      \addplot[draw=teal!70!black, fill=teal!30] coordinates {(0.640,CPS16)};
+      \addplot[draw=olive!80!black, fill=olive!45] coordinates {(0.662,FPSEWA)};
+      \addplot[draw=teal!80!black, fill=teal!55] coordinates {(0.664,FPS16)};
+    \end{axis}
+
+    % Panel (c) bottom: D3D12 S6 4K Physical D24S8 Aux VRAM
+    \begin{axis}[
+      name=axD3,
+      at={(axD1.south east)},
+      anchor=south west,
+      xshift=3.25cm,
+      scale only axis,
+      width=5.45cm,
+      height=1.60cm,
+      xbar,
+      bar shift=0pt,
+      bar width=6.4pt,
+      xmin=0, xmax=315,
+      enlarge y limits=0.20,
+      symbolic y coords={Full,SSAA,CESAA,Crop},
+      ytick={Full,SSAA,CESAA,Crop},
+      yticklabels={Full PS-$16\times$/EWA,$2{\times}2$ SSAA,\textbf{CESAA (D24S8)},Crop PS-$16\times$},
+      xlabel={Physical \texttt{D24S8} Aux VRAM (MiB $\downarrow$)},
+      title={\textbf{(c) D3D12 S6 $4$K Physical \texttt{D24S8} VRAM}},
+      title style={font=\scriptsize, yshift=-3pt},
+      xmajorgrids=true,
+      grid style={line width=.15pt, draw=gray!25},
+      tick label style={font=\scriptsize},
+      label style={font=\scriptsize},
+      nodes near coords,
+      every node near coord/.append style={font=\tiny, anchor=west, xshift=1pt, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=1},
+    ]
+      \addplot[draw=teal!70!black, fill=teal!35] coordinates {(88.0,Crop)};
+      \addplot[draw=blue!80!black, fill=blue!65] coordinates {(175.9,CESAA)};
+      \addplot[draw=purple!75!black, fill=purple!40] coordinates {(255.0,SSAA)};
+      \addplot[draw=teal!80!black, fill=teal!55] coordinates {(256.0,Full)};
+    \end{axis}
+  \end{tikzpicture}%
+  }
+  \caption{\textbf{Reproducible public Direct3D~12 $1080$p--$4$K pipelined $2$-in-flight wall-clock and actual \texttt{GetResourceAllocationInfo} physical \texttt{D24S8} Aux VRAM (\texttt{CESAA\_PERF\_STUDY=1}, RTX~5060, \texttt{d3d12\_s5\_s6\_perf.csv}).} (a)~On draw-heavy \textbf{S5} ($100\%$ crop), native C++ CPU recording ($0.060$--$0.096$\,ms) overlaps completely with GPU execution, converting CESAA's GPU speedup into $1.16\times$--$1.57\times$ faster end-to-end wall-clock frame times across $1080$p--$4$K ($0.892 / 1.361 / 2.643$\,ms). (b)--(c)~On lighter, cropped \textbf{S6} ($34.8\%$ crop at $4$K), CESAA outruns every $4$-spp baseline in both GPU ($0.501$ vs.\ $0.555$--$0.587$\,ms) and wall-clock ($0.581$ vs.\ $0.636$--$0.664$\,ms; $1.09\times$--$1.14\times$) while cutting physical \texttt{D24S8} Aux VRAM $1.45\times$--$1.46\times$ vs.\ full-frame MSAA/SSAA ($175.88$ vs.\ $255.00$--$256.00$\,MiB). Complete $36$-row D3D12 data appear in Appendix~\ref{app:full_tables} (Table~\ref{tab:d3d12_perf}).}
+  \label{fig:d3d12_perf}
 \end{figure}
 
 \begin{table}[t!]
@@ -1151,73 +1146,10 @@ Table~\ref{tab:local_ablation} isolates four local mechanisms in one canonical s
   \end{tabular}}
 \end{table}
 
-\begin{table}[t!]
-  \centering
-  \caption{Reproducible public Direct3D~12 performance, pipelined $2$-in-flight end-to-end wall-clock frame time, and actual \texttt{GetResourceAllocationInfo} physical \texttt{D24S8} Aux VRAM on open-source \textbf{S5} ($100.0\%$ crop; $10.07\%$/$8.29\%$/$6.45\%$ sparse) and \textbf{S6} ($37.9\%$/$36.7\%$/$34.8\%$ crop; $1.47\%$/$1.05\%$/$0.67\%$ sparse) across $1080$p--$4$K (RTX~5060, $40$ warmup / $120$ timed frames, \texttt{CESAA\_PERF\_STUDY=1}; \texttt{supplement/results/d3d12\_s5\_s6\_perf.csv}).}
-  \label{tab:d3d12_perf}
-  \scriptsize
-  \setlength{\tabcolsep}{2.4pt}
-  \renewcommand{\arraystretch}{0.84}
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}llrrrrr@{}}
-    \toprule
-    \textbf{Scene / Res.} & \textbf{Method} & \shortstack[r]{\textbf{GPU Med.}\\\textbf{(IQR, ms)}} & \shortstack[r]{\textbf{CPU Rec.}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Wall 2-in-flt}\\\textbf{(ms/frame)}} & \shortstack[r]{\textbf{D24S8 Phys.}\\\textbf{(Log.) Aux MiB}} & \shortstack[r]{\textbf{Mask Phys.}\\\textbf{(MiB)}} \\
-    \midrule
-    \multirow{6}{*}{\shortstack[l]{\textbf{S5} $1080$p\\($100\%$ crop)}}
-      & $1\times$ EWA-Only                     & 0.385 (0.001) & 0.032 & 0.532 &   0.00 (0.00) &  4.25 \\
-      & \textbf{CESAA (Cropped MSAA4x)}        & \textbf{0.728} (0.006) & 0.060 & \textbf{0.892} & 112.44 (102.83) &  4.25 \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 0.974 (0.006) & 0.049 & 1.039 &  63.75 (63.28) & 15.94 \\
-      & $4\times$ MSAA (Full PS-$16\times$)    & 1.032 (0.007) & 0.050 & 1.124 &  64.00 (63.28) &  4.25 \\
-      & $4\times$ MSAA (Crop PS-$16\times$)    & 1.046 (0.009) & 0.050 & 1.132 &  64.00 (63.28) &  4.25 \\
-      & $4\times$ MSAA (Full PS-EWA)           & 1.197 (0.005) & 0.050 & 1.297 &  64.00 (63.28) &  4.25 \\
-    \midrule
-    \multirow{6}{*}{\shortstack[l]{\textbf{S5} $1440$p\\($100\%$ crop)}}
-      & $1\times$ EWA-Only                     & 0.617 (0.006) & 0.041 & 0.732 &   0.00 (0.00) &  7.50 \\
-      & \textbf{CESAA (Cropped MSAA4x)}        & \textbf{1.214} (0.007) & 0.089 & \textbf{1.361} & 203.00 (182.81) &  7.50 \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 1.723 (0.010) & 0.053 & 1.819 & 115.00 (112.50) & 28.75 \\
-      & $4\times$ MSAA (Full PS-$16\times$)    & 1.794 (0.003) & 0.055 & 1.929 & 116.00 (112.50) &  7.50 \\
-      & $4\times$ MSAA (Crop PS-$16\times$)    & 1.820 (0.004) & 0.055 & 1.937 & 116.00 (112.50) &  7.50 \\
-      & $4\times$ MSAA (Full PS-EWA)           & 2.006 (0.007) & 0.054 & 2.130 & 116.00 (112.50) &  7.50 \\
-    \midrule
-    \multirow{6}{*}{\shortstack[l]{\textbf{S5} $4$K\\($100\%$ crop)}}
-      & $1\times$ EWA-Only                     & 1.224 (0.002) & 0.053 & 1.322 &   0.00 (0.00) & 15.94 \\
-      & \textbf{CESAA (Cropped MSAA4x)}        & \textbf{2.535} (0.008) & 0.096 & \textbf{2.643} & 447.88 (411.33) & 15.94 \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 3.547 (0.020) & 0.045 & 3.707 & 255.00 (253.12) & 63.75 \\
-      & $4\times$ MSAA (Full PS-$16\times$)    & 3.673 (0.009) & 0.041 & 3.856 & 256.00 (253.12) & 15.94 \\
-      & $4\times$ MSAA (Crop PS-$16\times$)    & 3.703 (0.010) & 0.040 & 3.878 & 256.00 (253.12) & 15.94 \\
-      & $4\times$ MSAA (Full PS-EWA)           & 3.859 (0.005) & 0.040 & 4.019 & 256.00 (253.12) & 15.94 \\
-    \midrule
-    \multirow{6}{*}{\shortstack[l]{\textbf{S6} $1080$p\\($37.9\%$ crop)}}
-      & $1\times$ EWA-Only                     & 0.100 (0.001) & 0.045 & 0.134 &   0.00 (0.00) &  4.25 \\
-      & \textbf{CESAA (Cropped MSAA4x)}        & 0.182 (0.001) & 0.082 & 0.227 &  \textbf{48.44} (43.91) &  4.25 \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 0.095 (0.001) & 0.046 & 0.181 &  63.75 (63.28) & 15.94 \\
-      & $4\times$ MSAA (Full PS-$16\times$)    & 0.138 (0.001) & 0.046 & 0.192 &  64.00 (63.28) &  4.25 \\
-      & $4\times$ MSAA (Crop PS-$16\times$)    & 0.136 (0.001) & 0.049 & 0.183 &  24.00 (24.00) &  4.25 \\
-      & $4\times$ MSAA (Full PS-EWA)           & 0.136 (0.002) & 0.046 & 0.201 &  64.00 (63.28) &  4.25 \\
-    \midrule
-    \multirow{6}{*}{\shortstack[l]{\textbf{S6} $1440$p\\($36.7\%$ crop)}}
-      & $1\times$ EWA-Only                     & 0.146 (0.001) & 0.045 & 0.186 &   0.00 (0.00) &  7.50 \\
-      & \textbf{CESAA (Cropped MSAA4x)}        & 0.259 (0.001) & 0.082 & 0.310 &  \textbf{87.00} (75.94) &  7.50 \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 0.215 (0.007) & 0.029 & 0.295 & 115.00 (112.50) & 28.75 \\
-      & $4\times$ MSAA (Full PS-$16\times$)    & 0.266 (0.002) & 0.040 & 0.321 & 116.00 (112.50) &  7.50 \\
-      & $4\times$ MSAA (Crop PS-$16\times$)    & 0.272 (0.002) & 0.027 & 0.315 &  44.00 (41.25) &  7.50 \\
-      & $4\times$ MSAA (Full PS-EWA)           & 0.252 (0.003) & 0.045 & 0.322 & 116.00 (112.50) &  7.50 \\
-    \midrule
-    \multirow{6}{*}{\shortstack[l]{\textbf{S6} $4$K\\($34.8\%$ crop)}}
-      & $1\times$ EWA-Only                     & 0.212 (0.005) & 0.028 & 0.285 &   0.00 (0.00) & 15.94 \\
-      & \textbf{CESAA (Cropped MSAA4x)}        & \textbf{0.501} (0.003) & 0.079 & \textbf{0.581} & \textbf{175.88} (163.64) & 15.94 \\
-      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 0.555 (0.005) & 0.027 & 0.636 & 255.00 (253.12) & 63.75 \\
-      & $4\times$ MSAA (Full PS-$16\times$)    & 0.587 (0.002) & 0.031 & 0.664 & 256.00 (253.12) & 15.94 \\
-      & $4\times$ MSAA (Crop PS-$16\times$)    & 0.587 (0.001) & 0.030 & 0.640 &  88.00 (88.00) & 15.94 \\
-      & $4\times$ MSAA (Full PS-EWA)           & 0.583 (0.005) & 0.029 & 0.662 & 256.00 (253.12) & 15.94 \\
-    \bottomrule
-  \end{tabular}}
-\end{table}
-
-Tables~\ref{tab:perf}--\ref{tab:d3d12_perf} and Fig.~\ref{fig:perf_scaling} define CESAA's performance and VRAM operating envelope across both Vulkan \textbf{M1} and public Direct3D~12 \textbf{S5}/\textbf{S6} (see Appendix~\ref{app:alt_4tap} for Table~\ref{tab:rov_sync}'s $4$-tap ROV study and D3D12 instancing):
+Figs.~\ref{fig:perf_scaling} and \ref{fig:d3d12_perf} alongside Tables~\ref{tab:perf_summary} and \ref{tab:sparsity_curve} (full raw data in Appendix~\ref{app:full_tables}, Tables~\ref{tab:perf} and \ref{tab:d3d12_perf}) define CESAA's performance and VRAM operating envelope across both Vulkan \textbf{M1} and public Direct3D~12 \textbf{S5}/\textbf{S6} (see Appendix~\ref{app:alt_4tap} for Table~\ref{tab:rov_sync}'s $4$-tap ROV study and D3D12 instancing):
 \begin{itemize}
   \item \textbf{Vulkan \textbf{M1} scaling ($720$p--$4$K) and overlay.} Unified single-pass CESAA scales monotonically from $0.156$ to $0.977$\,ms (\textit{Sparse Draws} $0.061 \to 0.264$\,ms), outrunning $2{\times}2$ SSAA ($1.11\times$--$1.50\times$), full-frame per-sample $16\times$ MSAA ($1.09\times$--$1.56\times$), per-sample EWA MSAA ($1.34\times$--$2.09\times$), Pooled MSAA ($3.61\times$--$5.51\times$), and $4{\times}4$ SSAA ($3.41\times$--$5.79\times$) while cutting Aux VRAM $1.74\times$--$2.09\times$ on \texttt{S8\_UINT} ($16.17$--$120.94$\,MiB; $1.38\times$--$1.68\times$ under \texttt{D24S8} fallback, $20.39$--$150.70$\,MiB). Against identically cropped PS-$16\times$ MSAA (\textit{Crop PS}), CESAA ties at $1080$p ($0.419$ vs.\ $0.416$\,ms) and runs $1.17\times$--$1.39\times$ faster at $720$p, $1440$p, and $4$K at $1.44\times$--$1.52\times$ (\texttt{S8}) more Aux VRAM. Switching Vulkan MSAA baselines to custom per-sample linear resolve shifts net frame time by only $-0.057$ to $+0.010$\,ms ($4$K: $0.968$\,ms CESAA vs.\ $1.317$\,ms \textit{Crop PS}, $1.466$\,ms full PS-$16\times$, $1.951$\,ms PS-EWA; $1.36\times$--$2.02\times$ speedup). In the $1080$p overlay ($7.1\%$ viewport), CESAA ($0.107$\,ms, $12.97$\,MiB \texttt{S8} / $14.66$\,MiB \texttt{D24S8} Aux) cuts full-frame Aux by $83.6\%$ and runs $2.02\times$ faster than $2{\times}2$ SSAA, while non-PS \textit{Cropped Color+Atlas} ties in GPU time ($0.109$\,ms) at $2.90\times$ less total VRAM.
-  \item \textbf{Public Direct3D~12 $1080$p--$4$K wall-clock and physical \texttt{D24S8} VRAM.} Table~\ref{tab:d3d12_perf} resolves two caveats of the Rust \texttt{wgpu} measurements using our open-source C++/D3D12 host with $2$-in-flight pipelined wall-clock timing and \texttt{GetResourceAllocationInfo} physical \texttt{D24S8} memory. On draw-heavy \textbf{S5} ($100\%$ crop), native C++ CPU recording is only $0.060$--$0.096$\,ms (fully hidden behind GPU work), so CESAA's GPU speedup translates directly into \textbf{$1.16\times$--$1.57\times$ faster end-to-end wall-clock frame times} across $1080$p--$4$K ($0.892 / 1.361 / 2.643$\,ms vs.\ $1.039$--$4.019$\,ms), paying $1.75\times$--$1.76\times$ physical \texttt{D24S8} Aux VRAM ($112.44$--$447.88$\,MiB) as predicted past the $58.3\%$ crop break-even. On lighter, cropped \textbf{S6} ($35\%$--$38\%$ crop), fixed Pass~1/Classify/Resolve overhead leaves CESAA behind in wall-clock at $1080$p ($0.227$ vs.\ $0.181$--$0.201$\,ms) and near-tied at $1440$p ($0.310$ vs.\ $0.295$--$0.322$\,ms), before CESAA beats \emph{every} $4$-spp baseline at $4$K ($0.501$\,ms GPU / $0.581$\,ms wall-clock vs.\ $0.555$--$0.587$\,ms GPU / $0.636$--$0.664$\,ms wall-clock: $1.11\times$--$1.17\times$ GPU, $1.09\times$--$1.14\times$ wall-clock) while cutting physical \texttt{D24S8} Aux VRAM $1.45\times$--$1.46\times$ vs.\ full-frame baselines ($175.88$ vs.\ $255.00$--$256.00$\,MiB, vs.\ $88.00$\,MiB for \textit{Crop PS}).
+  \item \textbf{Public Direct3D~12 $1080$p--$4$K wall-clock and physical \texttt{D24S8} VRAM.} Fig.~\ref{fig:d3d12_perf} (full $36$-row table in Appendix~\ref{app:full_tables}, Table~\ref{tab:d3d12_perf}) resolves two caveats of the Rust \texttt{wgpu} measurements using our open-source C++/D3D12 host with $2$-in-flight pipelined wall-clock timing and \texttt{GetResourceAllocationInfo} physical \texttt{D24S8} memory. On draw-heavy \textbf{S5} ($100\%$ crop), native C++ CPU recording is only $0.060$--$0.096$\,ms (fully hidden behind GPU work), so CESAA's GPU speedup translates directly into \textbf{$1.16\times$--$1.57\times$ faster end-to-end wall-clock frame times} across $1080$p--$4$K ($0.892 / 1.361 / 2.643$\,ms vs.\ $1.039$--$4.019$\,ms), paying $1.75\times$--$1.76\times$ physical \texttt{D24S8} Aux VRAM ($112.44$--$447.88$\,MiB) as predicted past the $58.3\%$ crop break-even. On lighter, cropped \textbf{S6} ($35\%$--$38\%$ crop), fixed Pass~1/Classify/Resolve overhead leaves CESAA behind in wall-clock at $1080$p ($0.227$ vs.\ $0.181$--$0.201$\,ms) and near-tied at $1440$p ($0.310$ vs.\ $0.295$--$0.322$\,ms), before CESAA beats \emph{every} $4$-spp baseline at $4$K ($0.501$\,ms GPU / $0.581$\,ms wall-clock vs.\ $0.555$--$0.587$\,ms GPU / $0.636$--$0.664$\,ms wall-clock: $1.11\times$--$1.17\times$ GPU, $1.09\times$--$1.14\times$ wall-clock) while cutting physical \texttt{D24S8} Aux VRAM $1.45\times$--$1.46\times$ vs.\ full-frame baselines ($175.88$ vs.\ $255.00$--$256.00$\,MiB, vs.\ $88.00$\,MiB for \textit{Crop PS}).
   \item \textbf{Multi-rig break-even and Rust \texttt{wgpu} CPU overhead.} Stacking $1$--$6$ \textbf{M1} rigs at $1080$p (Table~\ref{tab:sparsity_curve}) shows CESAA outrunning $2{\times}2$ SSAA at $1$ rig ($0.422$ vs.\ $0.464$\,ms) and trailing by $2.1\%$--$8.3\%$ at $2$--$6$ rigs ($0.810$--$2.486$\,ms), crossing full-frame MSAA Aux VRAM between $2$ and $4$ rigs on \texttt{S8\_UINT} ($61.49 \to 74.36$\,MiB) and between $1$ and $2$ rigs on \texttt{D24S8} ($37.68 \to 79.35$\,MiB), while retaining $1.84\times$--$2.17\times$ lower total Aux+Mask VRAM than $2{\times}2$ SSAA at $6$ rigs. Inside unbatched Rust \texttt{wgpu}, two-pass CPU recording ($0.96$--$1.23$\,ms) exceeds sub-$1440$p GPU savings; symmetric \texttt{MeshBatching::Exact} narrows $4$K CPU recording to $0.89$\,ms (matching $16\times$ Aniso's $0.90$\,ms), consistent with native D3D12 confirming that low-overhead command encoding converts CESAA's high-resolution GPU savings directly into wall-clock gains.
 \end{itemize}
 
@@ -1402,6 +1334,486 @@ Table~\ref{tab:rov_sync} compares hardware ROV~\cite{Salvi2014MLAB} against scis
 Our $1080$p D3D12 submission microbenchmark partitions the 512 triangles of S1 into 259 or 1,554 draws, repeating triangles when partitions would be empty. It uses a synthetic diagonal conflict pattern ($1/19$ of pixels) and one texture. These draw counts model command volume only. They do not reproduce production rig geometry, binding or clipping costs.
 
 We ran three processes on the RTX~5060, with 12 warm-ups and 40 measured iterations per configuration. At 259 draws the ranges of per-run CPU upper medians were $0.032$--$0.033$\,ms for four replays, $0.018$--$0.019$\,ms for array instancing and $0.024$\,ms for MSAA. At 1,554 draws they were $0.093$--$0.096$, $0.029$--$0.034$ and $0.031$--$0.039$\,ms respectively. The MSAA interval includes a fused resolve while array timings end before resolve. We therefore compare submission patterns only. All four RGSS slices had nonzero content and matched exactly between replay and instancing, as did their CPU box resolves. This check excludes hardware MSAA.
+
+\clearpage
+\section{Complete Quantitative Benchmark Tables}
+\label{app:full_tables}
+
+To keep the main text focused on high-signal visual comparisons and summary tables, this appendix archives the complete raw numerical tables underlying Sections~\ref{sec:quality}--\ref{sec:perf}: full $15$-method image-quality metrics across \textbf{S1}--\textbf{S6} and \textbf{M1} (Table~\ref{tab:quality}), full local component ablations (Table~\ref{tab:local_ablation}), complete $74$-row Vulkan \textbf{M1} per-stage GPU/CPU/VRAM timings across $720$p--$4$K and $1080$p overlay (Table~\ref{tab:perf}), and the complete $36$-row public Direct3D~12 \textbf{S5}/\textbf{S6} $1080$p--$4$K GPU, pipelined $2$-in-flight wall-clock, and physical \texttt{D24S8} VRAM benchmark (Table~\ref{tab:d3d12_perf}).
+
+\begin{table}[t!]
+  \centering
+  \caption{Quantitative image quality at $1280\times 720$ (\texttt{RGBA16F}, NVIDIA GeForce RTX~5060 Vulkan~1.4.351) against the Level-$0$ $64$-spp midpoint reference, including official NVIDIA LDR-FLIP~\cite{Andersson2020FLIP} over white (Part~I: non-character benchmarks \textbf{S1}--\textbf{S4}; continued in Table~\ref{tab:quality} (cont.) for \textbf{S5}, \textbf{S6}, and \textbf{M1}). Best $1\times$ or $4\times$-MSAA result per metric is shown in \textbf{bold}; $2{\times}2$ ($4$-spp) and $4{\times}4$ ($16$-spp) full-frame SSAA are shown for reference.}
+  \label{tab:quality}
+  \scriptsize
+  \setlength{\tabcolsep}{2.3pt}
+  \setlength{\aboverulesep}{0.14ex}
+  \setlength{\belowrulesep}{0.14ex}
+  \renewcommand{\arraystretch}{0.72}
+  \makebox[\textwidth][c]{%
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llccccccc@{}}
+    \toprule
+    \textbf{Scene} & \textbf{Method} & \shortstack[c]{\textbf{PSNR-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-B}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-C}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{SSIM-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{$\alpha$-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{Edge-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{FLIP-W}\\\textbf{($\times 10^{-3}$) $\downarrow$}} \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{\textbf{S1}\\Radial\\Lineart\\{\scriptsize (5.39\% sp.)}}}
+      & $1\times$ Trilinear                                         & 42.79 & 50.02 & 47.00 & 0.9934 & 14.03 & 31.02 & 2.60 \\
+      & $8\times$ HW Aniso                                          & 41.55 & 48.83 & 45.76 & 0.9910 & 16.19 & 35.84 & --- \\
+      & $16\times$ HW Aniso                                         & 41.55 & 48.83 & 45.76 & 0.9910 & 16.19 & 35.84 & --- \\
+      & FXAA 3.11$^*$                                               & 40.62 & 48.22 & 44.84 & 0.9887 & 17.86 & 40.01 & 3.64 \\
+      & SMAA $1\times$                                              & 40.27 & 47.45 & 44.51 & 0.9878 & 18.83 & 41.63 & 3.52 \\
+      & $1\times$ EWA-Only                                          & 44.25 & 53.49 & 48.56 & 0.9965 & 10.56 & 26.88 & 2.20 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 41.54 & 48.83 & 45.76 & 0.9910 & 16.20 & 35.84 & 2.98 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 40.70 & 48.00 & 44.92 & 0.9887 & 17.83 & 39.43 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 59.32 & 67.78 & 63.60 & \textbf{0.9997} & 1.98 & 4.70 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 59.93 & 68.44 & 64.21 & \textbf{0.9997} &  1.85 &  4.39 & \textbf{0.50} \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 58.10 & 66.50 & 62.37 & 0.9996 &  2.29 &  5.41 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{60.30} & \textbf{68.96} & \textbf{64.59} & \textbf{0.9997} & \textbf{1.77} & \textbf{4.20} & 0.56 \\
+      & \textbf{CESAA (Ours)}                                       & 59.92 & 68.47 & 64.20 & \textbf{0.9997} &  1.84 &  4.39 & \textbf{0.50} \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 57.13 & 65.57 & 61.40 & 0.9996 &  2.53 &  6.03 & 0.84 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 70.20 & 78.60 & 74.47 & 0.9998 &  0.57 &  1.34 & --- \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{\textbf{S2}\\Aniso\\Warp\\{\scriptsize (21.69\% sp.)}}}
+      & $1\times$ Trilinear                                         & 40.16 & 37.55 & 40.37 & 0.9963 &  9.54 & 17.08 & 17.57 \\
+      & $8\times$ HW Aniso                                          & 43.21 & 39.00 & 43.72 & 0.9985 &  9.54 & 12.55 & --- \\
+      & $16\times$ HW Aniso                                         & 43.21 & 39.00 & 43.72 & 0.9985 &  9.54 & 12.55 & --- \\
+      & FXAA 3.11$^*$                                               & 38.83 & 36.55 & 39.04 & 0.9965 & 10.82 & 20.42 & 13.67 \\
+      & SMAA $1\times$                                              & 37.81 & 36.16 & 37.94 & 0.9958 &  9.22 & 23.35 & 10.40 \\
+      & $1\times$ EWA-Only                                          & 40.97 & 38.02 & 41.27 & 0.9977 &  9.54 & 16.22 & 10.77 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 44.12 & 43.15 & 44.17 & 0.9988 & \textbf{3.18} & 11.25 & 8.62 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 55.38 & 49.05 & 56.20 & 0.9997 & \textbf{3.18} &  3.09 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 55.38 & 49.05 & 56.20 & 0.9997 & \textbf{3.18} & 3.09 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 55.38 & 49.05 & 56.20 & 0.9997 & \textbf{3.18} &  3.09 & 2.65 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & \textbf{57.54} & \textbf{49.46} & \textbf{58.97} & \textbf{0.9998} & \textbf{3.18} & \textbf{2.44} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{57.54} & \textbf{49.46} & \textbf{58.97} & \textbf{0.9998} & \textbf{3.18} & \textbf{2.44} & \textbf{2.48} \\
+      & \textbf{CESAA (Ours)}                                       & 49.94 & 47.06 & 50.16 & 0.9994 & \textbf{3.18} &  5.43 & 5.26 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 53.78 & 47.95 & 54.35 & 0.9997 &  3.14 &  3.68 & 3.80 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 64.35 & 57.30 & 65.76 & 0.9998 &  1.30 &  1.10 & --- \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{\textbf{S3}\\Layered\\Overlap\\{\scriptsize (0.64\% sp.)}}}
+      & $1\times$ Trilinear                                         & 60.38 & 46.40 & 59.07 & 0.9995 &  3.28 & 12.56 & 1.02 \\
+      & $8\times$ HW Aniso                                          & 60.62 & 46.43 & 59.23 & 0.9996 &  3.27 & 12.52 & --- \\
+      & $16\times$ HW Aniso                                         & 60.62 & 46.43 & 59.23 & 0.9996 &  3.27 & 12.52 & --- \\
+      & FXAA 3.11$^*$                                               & 59.17 & 46.34 & 58.97 & 0.9995 &  3.67 & 14.78 & 0.49 \\
+      & SMAA $1\times$                                              & 60.02 & 46.30 & 59.06 & 0.9995 &  3.48 & 13.65 & 0.45 \\
+      & $1\times$ EWA-Only                                          & 60.19 & 46.38 & 59.10 & 0.9996 &  3.41 & 13.53 & 0.45 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 65.37 & 51.56 & 65.76 & \textbf{0.9997} &  1.80 &  6.87 & 0.34 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 64.72 & 50.93 & 65.49 & \textbf{0.9997} &  1.91 &  7.48 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & \textbf{67.79} & \textbf{55.11} & \textbf{66.67} & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & \textbf{67.79} & \textbf{55.11} & \textbf{66.67} & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & \textbf{0.27} \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 67.78 & 55.09 & 66.66 & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{67.79} & 55.08 & \textbf{66.67} & \textbf{0.9997} & \textbf{1.43} & \textbf{5.12} & \textbf{0.27} \\
+      & \textbf{CESAA (Ours)}                                       & 63.72 & 53.49 & 63.20 & \textbf{0.9997} &  1.64 &  8.21 & 0.33 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 70.50 & 54.84 & 69.17 & 0.9997 &  1.10 &  3.88 & 0.28 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 80.50 & 64.20 & 79.15 & 0.9998 &  0.34 &  1.18 & --- \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{\textbf{S4}\\Mask \&\\Blend\\{\scriptsize (2.98\% sp.)}}}
+      & $1\times$ Trilinear                                         & 64.71 & 53.23 & 63.80 & 0.9997 &  0.59 &  4.26 & 0.56 \\
+      & $8\times$ HW Aniso                                          & 64.67 & 52.93 & 63.73 & 0.9997 &  0.67 &  4.29 & --- \\
+      & $16\times$ HW Aniso                                         & 64.71 & 53.23 & 63.80 & 0.9997 &  0.59 &  4.26 & --- \\
+      & FXAA 3.11$^*$                                               & 61.40 & 52.61 & 60.94 & 0.9997 &  0.67 &  6.26 & 0.59 \\
+      & SMAA $1\times$                                              & 59.96 & 51.41 & 58.90 & 0.9997 &  1.50 &  7.60 & 0.57 \\
+      & $1\times$ EWA-Only                                          & 64.67 & 52.93 & 63.73 & 0.9997 &  0.67 &  4.29 & 0.56 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 64.67 & 53.00 & 63.75 & 0.9997 &  0.67 &  4.29 & 0.57 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & \textbf{0.31} \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{74.65} & \textbf{61.97} & \textbf{74.54} & \textbf{0.9998} & \textbf{0.32} & \textbf{1.17} & \textbf{0.31} \\
+      & \textbf{CESAA (Ours)}                                       & 71.50 & 58.59 & 71.31 & \textbf{0.9998} & \textbf{0.32} &  1.64 & 0.35 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 78.14 & 66.68 & 77.21 & 0.9998 &  0.15 &  0.88 & 0.23 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 83.77 & 76.28 & 83.27 & 0.9998 &  0.06 &  0.47 & --- \\
+    \bottomrule
+  \end{tabular}}}
+\end{table}
+
+\begin{table}[t!]
+  \centering
+  \addtocounter{table}{-1}
+  \renewcommand{\theHtable}{\arabic{table}.continued}
+  \caption{(Continued) Quantitative image quality at $1280\times 720$ (\texttt{RGBA16F}, RTX~5060 Vulkan) across multi-layer benchmarks \textbf{S5}, open-source minified emblem \textbf{S6}$^\diamond$, and production rig \textbf{M1}$^\diamond$ (all \texttt{Gamma}-blended MSAA baselines evaluated with linear per-sample resolve and explicit sample-interpolated clip-mask UVs).}
+  \label{tab:quality_cont}
+  \scriptsize
+  \setlength{\tabcolsep}{2.3pt}
+  \setlength{\aboverulesep}{0.20ex}
+  \setlength{\belowrulesep}{0.20ex}
+  \renewcommand{\arraystretch}{0.82}
+  \makebox[\textwidth][c]{%
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llccccccc@{}}
+    \toprule
+    \textbf{Scene} & \textbf{Method} & \shortstack[c]{\textbf{PSNR-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-B}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{PSNR-C}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{SSIM-W}\\\textbf{$\uparrow$}} & \shortstack[c]{\textbf{$\alpha$-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{Edge-RMSE}\\\textbf{($\times 10^{-3}$) $\downarrow$}} & \shortstack[c]{\textbf{FLIP-W}\\\textbf{($\times 10^{-3}$) $\downarrow$}} \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{\textbf{S5}\\Clockwork\\Botanical\\{\scriptsize (13.80\% sp.)}}}
+      & $1\times$ Trilinear                                         & 39.14 & 35.10 & 39.45 & 0.9848 & 13.48 & 29.98 & 16.28 \\
+      & $8\times$ HW Aniso                                          & 42.31 & 38.87 & 42.62 & 0.9937 &  8.88 & 21.54 & --- \\
+      & $16\times$ HW Aniso                                         & 42.30 & 38.86 & 42.60 & 0.9937 &  8.88 & 21.56 & --- \\
+      & FXAA 3.11$^*$                                               & 40.32 & 37.70 & 40.80 & 0.9917 & 10.60 & 26.65 & 11.01 \\
+      & SMAA $1\times$                                              & 41.46 & 38.29 & 41.76 & 0.9929 &  9.73 & 23.92 & 9.41 \\
+      & $1\times$ EWA-Only                                          & 46.48 & 42.61 & 46.88 & 0.9973 &  6.89 & 13.92 & 6.40 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 43.01 & 40.02 & 43.30 & 0.9945 &  7.37 & 19.64 & 8.62 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 41.06 & 37.39 & 41.32 & 0.9911 &  9.74 & 24.42 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 45.25 & 41.98 & 45.41 & 0.9962 & 5.23 & 15.15 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 49.54 & 46.75 & 49.74 & \textbf{0.9985} &  3.14 &  9.39 & 4.38 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 46.67 & 43.25 & 46.86 & 0.9971 &  4.50 & 12.91 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{50.95} & \textbf{48.89} & \textbf{51.26} & \textbf{0.9985} & \textbf{2.86} & \textbf{8.21} & \textbf{3.81} \\
+      & \textbf{CESAA (Ours)}                                       & 49.30 & 46.22 & 49.36 & 0.9984 &  3.15 &  9.68 & 4.97 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 52.31 & 49.71 & 52.44 & 0.9992 &  1.89 &  6.80 & 3.57 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 62.83 & 59.63 & 62.97 & 0.9999 &  0.58 &  2.06 & --- \\
+    \midrule
+    \multirow{12}{*}{\shortstack[l]{\textbf{S6}\\Minified\\Emblem\\{\scriptsize (2.22\% sp.)}}}
+      & $1\times$ Trilinear                                         & 36.97 & 34.92 & 37.93 & 0.9941 & 15.62 & 69.74 & 5.77 \\
+      & $8\times$ HW Aniso                                          & 36.90 & 34.88 & 37.85 & 0.9938 & 15.62 & 70.18 & --- \\
+      & $16\times$ HW Aniso                                         & 36.90 & 34.88 & 37.85 & 0.9938 & 15.62 & 70.18 & --- \\
+      & FXAA 3.11$^*$                                               & 42.48 & 40.29 & 43.16 & 0.9972 &  8.21 & 35.22 & 4.92 \\
+      & SMAA $1\times$                                              & 37.02 & 35.02 & 38.02 & 0.9937 & 15.45 & 69.07 & 5.28 \\
+      & $1\times$ EWA-Only                                          & 37.02 & 34.96 & 38.00 & 0.9944 & 15.62 & 69.45 & 4.55 \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 43.09 & 41.80 & 43.55 & 0.9971 & \textbf{5.97} & 32.68 & 3.67 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 44.89 & 43.09 & 45.65 & 0.9981 & \textbf{5.97} & 27.17 & 2.85 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{45.00} & \textbf{43.18} & \textbf{45.80} & \textbf{0.9982} & \textbf{5.97} & \textbf{26.85} & \textbf{2.57} \\
+      & \textbf{CESAA (Ours)}                                       & 43.95 & 42.25 & 44.37 & 0.9981 &  5.99 & 30.45 & 3.19 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 46.02 & 43.34 & 47.28 & 0.9990 &  5.61 & 24.53 & 2.34 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 55.25 & 51.74 & 56.29 & 0.9997 &  2.20 &  8.44 & --- \\
+    \midrule
+    \multirow{16}{*}{\shortstack[l]{\textbf{M1}\\Character\\Rig\\{\scriptsize (4.91\% sp.)}}}
+      & $1\times$ Trilinear                                         & 37.66 & 36.88 & 37.89 & 0.9936 &  7.94 & 52.24 & 6.90 \\
+      & $8\times$ HW Aniso                                          & 37.88 & 37.49 & 38.12 & 0.9939 &  7.12 & 50.98 & --- \\
+      & $16\times$ HW Aniso                                         & 37.68 & 36.97 & 37.91 & 0.9937 &  7.79 & 52.13 & --- \\
+      & FXAA 3.11$^*$                                               & 34.97 & 34.95 & 35.39 & 0.9882 & 10.16 & 71.32 & 7.63 \\
+      & SMAA $1\times$                                              & 36.76 & 36.41 & 36.98 & 0.9924 &  7.75 & 58.07 & 6.93 \\
+      & $1\times$ EWA-Only                                          & 42.70 & 41.69 & 42.85 & 0.9984 &  4.40 & 29.50 & 4.52 \\
+      & $4\times$ MSAA (Box, Pool)                                  & 37.64 & 37.19 & 37.89 & 0.9935 &  7.47 & 52.36 & --- \\
+      & $4\times$ MSAA (Mitch., Atlas)                              & 37.89 & 37.51 & 38.13 & 0.9939 &  7.11 & 50.89 & 6.67 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$)                 & 37.00 & 36.24 & 37.27 & 0.9923 &  8.45 & 56.22 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}0.5$, $16{\times}$) & 37.33 & 36.55 & 37.58 & 0.9929 & 8.14 & 54.16 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, $8{\times}/16{\times}$) & 45.38 & 41.77 & 45.45 & 0.9989 &  4.65 & 21.53 & 3.59 \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}0$, EWA)            & 42.44 & 40.31 & 42.64 & 0.9980 &  5.52 & 30.14 & --- \\
+      & $4\times$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$, EWA)         & \textbf{48.62} & \textbf{42.60} & \textbf{48.36} & \textbf{0.9994} & \textbf{4.02} & \textbf{14.85} & \textbf{2.51} \\
+      & \textbf{CESAA (Ours)}                                       & 45.38 & 41.82 & 45.44 & 0.9989 &  4.65 & 21.53 & 3.77 \\
+      \cmidrule(lr){2-9}
+      & $2{\times}2$ SSAA ($4$-spp)                                 & 48.70 & 48.24 & 48.95 & 0.9994 &  2.06 & 14.72 & 2.97 \\
+      & $4{\times}4$ SSAA ($16$-spp)                                & 62.74 & 62.48 & 62.92 & 0.9998 &  0.25 &  2.92 & --- \\
+    \bottomrule
+  \end{tabular}}}
+  \par\vspace{3pt}\raggedright\scriptsize $^*$FXAA~3.11 computes edge offsets over white-composited sRGB luma and resamples the linear premultiplied \texttt{RGBA16F} working buffer so alpha is preserved cleanly. On \textbf{S1}--\textbf{S6} and \textbf{M1}, $4{\times}$ MSAA (PS, $\Delta\text{LOD}{=}{-}1$) yields metrics identical to reported precision at $8{\times}$ and $16{\times}$ anisotropy (shown as a single row). $^\diamond$All \texttt{Gamma}-blended MSAA baselines on \textbf{S6} and \textbf{M1} use linear per-sample resolve and explicit sample-interpolated clip-mask UVs matching CESAA's \textit{FusedResolve} (\textbf{S1}--\textbf{S5} are \texttt{Linear} and change by $0.0000$\,dB; \textbf{S6} omits intermediate $\Delta\text{LOD}\in\{0,-0.5\}$ rows not included in the controlled linear-resolve sweep; \textit{FLIP-W} reports official NVIDIA \texttt{flip-evaluator}~1.7 mean LDR-FLIP over white for all nine dumped frame methods). With the Level-$0$ $64$-spp midpoint reference, $4{\times}4$ SSAA ($16$-spp) leads overall, while on \textbf{M1} per-sample EWA $4\times$ MSAA ($2.51{\times}10^{-3}$) slightly outperforms $2{\times}2$ SSAA ($2.97{\times}10^{-3}$) in LDR-FLIP-W and rotated $4\times$ methods (\textbf{CESAA} and per-sample MSAA) outperform axis-aligned $2{\times}2$ SSAA on \textbf{S1}.
+\end{table}
+
+\begin{table}[t!]
+  \centering
+  \caption{Local component ablations from one canonical RTX~5060 session ($1280{\times}720$, linear \texttt{RGBA16F}, $120$ timed frames; internal \textbf{M1} default GPU time agrees within $1.7\%$ [$0.166$--$0.168$\,ms, IQR $0.003$--$0.017$\,ms]). Top: $1\times$ mask replay. Second: Calibrated-EWA core ablation testing $g(f)$ remapping and $v_{\text{box}}$ variance proxy via $1$-px Ring $L_1$ outer error. Third: Conflict MRT opaque reset ($A{=}1$) and thresholds (\textbf{S3-Stripe} defined in Appendix~\ref{app:benchmarks}). Bottom: EWA parameter sweep ($\sigma_r \in [0.28, 0.42]$, $\tau_v \in [0.02, 0.08]$).}
+  \label{tab:local_ablation}
+  \scriptsize
+  \setlength{\tabcolsep}{1.9pt}
+  
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    \textbf{Scene} & \textbf{Mask Filter} & \textbf{PSNR-W} & \textbf{PSNR-B} & \textbf{$\alpha$-E} & \textbf{Edge} & \textbf{ms} \\
+    \midrule
+    \multirow{2}{*}{M1}
+      & \textbf{Single-Tap Bilin.} & \textbf{45.38} & \textbf{41.82} & \textbf{4.65} & \textbf{21.51} & 0.167 \\
+      & Triangular 4-Tap           & 45.03 & 41.03 & 5.08 & 22.40 & 0.169 \\
+    \midrule
+    \multirow{2}{*}{S4}
+      & \textbf{Single-Tap Bilin.} & \textbf{71.56} & \textbf{58.59} & \textbf{0.32} & \textbf{1.63} & 0.067 \\
+      & Triangular 4-Tap           & 69.91 & 58.09 & 0.47 & 2.01 & 0.068 \\
+    \midrule
+    \multirow{2}{*}{S6}
+      & \textbf{Single-Tap Bilin.} & \textbf{43.95} & \textbf{42.25} & 5.99 & \textbf{30.46} & 0.102 \\
+      & Triangular 4-Tap           & 43.93 & 42.23 & 5.99 & 30.47 & 0.106 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{3.0pt}
+  \setlength{\tabcolsep}{2.1pt}
+  
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    \textbf{Scene} & \textbf{EWA Calibration} & \textbf{Sparse} & \textbf{PSNR-W} & \textbf{Ring $L_1$} & \textbf{ms} \\
+    \midrule
+    \multirow{4}{*}{M1}
+      & \textbf{Calibrated ($g(f),\, v_{\text{box}}{=}1/12$)} & 4.91\% & \textbf{45.38} & \textbf{1.20} & 0.166 \\
+      & No $g(f)$ ($f_{\text{eff}} = f$)                      & 4.91\% & 45.38 & 1.40 & 0.164 \\
+      & Alternative $v_{\text{box}} = 1/6$                       & 4.89\% & 45.36 & 1.27 & 0.167 \\
+      & Uncalibrated ($v_{\text{box}} = 0$)                    & 4.95\% & 45.27 & 2.31 & 0.165 \\
+    \midrule
+    \multirow{4}{*}{S2}
+      & \textbf{Calibrated ($g(f),\, v_{\text{box}}{=}1/12$)} & 21.69\% & 49.93 & 5.10 & 0.086 \\
+      & No $g(f)$ ($f_{\text{eff}} = f$)                      & 21.69\% & 49.93 & 5.10 & 0.079 \\
+      & Alternative $v_{\text{box}} = 1/6$                       & 21.69\% & 49.93 & 5.10 & 0.086 \\
+      & Uncalibrated ($v_{\text{box}} = 0$)                    & 21.18\% & \textbf{50.97} & \textbf{4.78} & 0.078 \\
+    \midrule
+    \multirow{4}{*}{S6}
+      & \textbf{Calibrated ($g(f),\, v_{\text{box}}{=}1/12$)} & 2.22\% & 43.95 & 3.30 & 0.096 \\
+      & No $g(f)$ ($f_{\text{eff}} = f$)                      & 2.20\% & 43.95 & 3.39 & 0.101 \\
+      & Alternative $v_{\text{box}} = 1/6$                       & 2.25\% & 43.95 & \textbf{3.22} & 0.130 \\
+      & Uncalibrated ($v_{\text{box}} = 0$)                    & 2.14\% & 43.93 & 3.85 & 0.092 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t!]
+  \centering
+  \addtocounter{table}{-1}
+  \renewcommand{\theHtable}{\arabic{table}.continued}
+  \caption{(Continued) Local component ablations on Conflict MRT opaque reset ($A{=}1$), classifier thresholds (\textbf{S3-Stripe} defined in Appendix~\ref{app:benchmarks}), and EWA parameter sensitivity ($\sigma_r \in [0.28, 0.42]$, $\tau_v \in [0.02, 0.08]$).}
+  \label{tab:local_ablation_cont}
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    \textbf{Scene} & \textbf{Reset / Thresh.} & \textbf{Sparse} & \textbf{PSNR-W} & \textbf{Edge} & \textbf{ms} \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{S3-Stripe\\(App.~\ref{app:benchmarks})}}
+      & Reset Off ($A{=}0$)            &  1.26\% & 56.81 & 14.91 & 0.048 \\
+      & Smooth ($0.5{\times}$)           &  1.10\% & 61.56 &  8.30 & 0.048 \\
+      & \textbf{Default ($1.0{\times}$)} & \textbf{1.06\%} & \textbf{61.56} & \textbf{8.30} & 0.052 \\
+      & Smooth ($2.0{\times}$)           &  1.06\% & 61.56 &  8.30 & 0.047 \\
+      & Edge/Curv ($0.75{\times}$)       &  1.11\% & 61.88 &  7.97 & 0.051 \\
+      & Edge/Curv ($1.50{\times}$)       &  0.99\% & 61.34 &  8.53 & 0.047 \\
+    \midrule
+    \multirow{6}{*}{S5}
+      & Reset Off ($A{=}0$)            & 17.92\% & 48.33 & 10.97 & 0.502 \\
+      & Smooth ($0.5{\times}$)           & 15.14\% & 49.34 &  9.62 & 0.474 \\
+      & \textbf{Default ($1.0{\times}$)} & \textbf{13.80\%} & \textbf{49.30} & \textbf{9.67} & 0.461 \\
+      & Smooth ($2.0{\times}$)           & 13.33\% & 49.29 &  9.69 & 0.456 \\
+      & Edge/Curv ($0.75{\times}$)       & 14.56\% & 49.32 &  9.63 & 0.469 \\
+      & Edge/Curv ($1.50{\times}$)       & 12.63\% & 49.12 &  9.91 & 0.453 \\
+    \midrule
+    \multirow{6}{*}{S6}
+      & Reset Off ($A{=}0$)            &  2.22\% & 39.19 & 53.81 & 0.105 \\
+      & Smooth ($0.5{\times}$)           &  2.54\% & 43.77 & 31.16 & 0.103 \\
+      & \textbf{Default ($1.0{\times}$)} & \textbf{2.22\%} & \textbf{43.95} & \textbf{30.46} & 0.102 \\
+      & Smooth ($2.0{\times}$)           &  2.25\% & 44.95 & 26.93 & 0.101 \\
+      & Edge/Curv ($0.75{\times}$)       &  2.54\% & 43.98 & 30.37 & 0.102 \\
+      & Edge/Curv ($1.50{\times}$)       &  1.71\% & 43.83 & 30.92 & 0.098 \\
+    \midrule
+    \multirow{6}{*}{M1}
+      & Reset Off ($A{=}0$)            &  7.78\% & 45.39 & 21.50 & 0.195 \\
+      & Smooth ($0.5{\times}$)           &  5.20\% & 45.39 & 21.51 & 0.168 \\
+      & \textbf{Default ($1.0{\times}$)} & \textbf{4.91\%} & \textbf{45.38} & \textbf{21.51} & 0.167 \\
+      & Smooth ($2.0{\times}$)           &  4.69\% & 45.38 & 21.52 & 0.165 \\
+      & Edge/Curv ($0.75{\times}$)       &  5.33\% & 45.39 & 21.50 & 0.169 \\
+      & Edge/Curv ($1.50{\times}$)       &  4.44\% & 45.37 & 21.55 & 0.162 \\
+    \midrule
+    \textbf{Scene} & \textbf{EWA Parameter} & \textbf{Sparse} & \textbf{PSNR-W} & \textbf{Edge} & \textbf{ms} \\
+    \midrule
+    \multirow{5}{*}{S2}
+      & $\sigma_r = 0.28$              & 21.688\% & 49.933 & 5.44 & 0.086 \\
+      & \textbf{Default ($0.35, 0.04$)}& 21.688\% & 49.933 & 5.44 & 0.076 \\
+      & $\sigma_r = 0.42$              & 21.688\% & 49.933 & 5.44 & 0.075 \\
+      & $\tau_v = 0.02$                & 21.687\% & 49.935 & 5.44 & 0.085 \\
+      & $\tau_v = 0.08$                & 21.688\% & 49.932 & 5.44 & 0.075 \\
+    \midrule
+    \multirow{5}{*}{S6}
+      & $\sigma_r = 0.28$              &  2.183\% & 43.946 & 30.48 & 0.102 \\
+      & \textbf{Default ($0.35, 0.04$)}&  2.216\% & 43.953 & 30.46 & 0.104 \\
+      & $\sigma_r = 0.42$              &  2.245\% & 43.957 & 30.44 & 0.121 \\
+      & $\tau_v = 0.02$                &  2.216\% & 43.953 & 30.46 & 0.102 \\
+      & $\tau_v = 0.08$                &  2.216\% & 43.953 & 30.46 & 0.102 \\
+    \midrule
+    \multirow{5}{*}{M1}
+      & $\sigma_r = 0.28$              &  4.913\% & 45.376 & 21.52 & 0.166 \\
+      & \textbf{Default ($0.35, 0.04$)}& \textbf{4.907\%} & \textbf{45.384} & \textbf{21.51} & 0.168 \\
+      & $\sigma_r = 0.42$              &  4.892\% & 45.372 & 21.54 & 0.167 \\
+      & $\tau_v = 0.02$                &  4.907\% & 45.384 & 21.51 & 0.165 \\
+      & $\tau_v = 0.08$                &  4.907\% & 45.384 & 21.51 & 0.167 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t!]
+  \centering
+  \caption{Clean single-session resident GPU timings under stabilized P1 boost clocks ($2{,}805$--$2{,}820$\,MHz core, $13{,}801$\,MHz memory; median over $120$ frames after $240$ warmup on RTX~5060, $8$\,GiB VRAM, Vulkan~1.4.351 / Rust \texttt{wgpu}, $1$\,B/px \texttt{VK\_FORMAT\_S8\_UINT}, resolve/blit included), unbatched HAL CPU command recording (\textit{CPU Rec.}), and \textit{Aux + Mask VRAM} beyond shared $1\times$ \texttt{RGBA16F}. Per-sample MSAA abbreviations: \textit{PS-$16{\times}$} ($\Delta\text{LOD}{=}{-}1$, $16{\times}$ Aniso), \textit{Crop PS-$16{\times}$} (identically $64$\,px-cropped), and \textit{PS-EWA} ($\Delta\text{LOD}\in\{0,-1\}$). Bottom: same-framing $1080$p overlay ($256{\times}576 = 7.1\%$ viewport).}
+  \label{tab:perf}
+  \scriptsize
+  \setlength{\tabcolsep}{2.4pt}
+  \renewcommand{\arraystretch}{0.86}
+  \setlength{\aboverulesep}{0.25ex}
+  \setlength{\belowrulesep}{0.25ex}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrrrrr@{}}
+    \toprule
+    \textbf{Resolution / Framing} & \textbf{Method} & \shortstack[r]{\textbf{GPU}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Pass 1}\\\textbf{/ Base}} & \textbf{Classify} & \shortstack[r]{\textbf{Sparse}\\\textbf{Draws}} & \shortstack[r]{\textbf{Resolve}\\\textbf{/ Blit}} & \shortstack[r]{\textbf{CPU Rec.}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Aux + Mask}\\\textbf{(MiB)}} \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{$1280\times 720$\\Portrait (M1)}}
+      & $1\times$ Trilinear                 & 0.047 & 0.031 & ---   & ---   & 0.016 & 0.58 & 0.00 + 3.70 \\
+      & $8\times$ HW Aniso                  & 0.075 & 0.058 & ---   & ---   & 0.016 & 0.73 & 0.00 + 3.70 \\
+      & $16\times$ HW Aniso                 & 0.075 & 0.058 & ---   & ---   & 0.016 & 0.82 & 0.00 + 3.70 \\
+      & $1\times$ EWA-Only                  & 0.083 & 0.067 & ---   & ---   & 0.017 & 0.74 & 0.00 + 3.70 \\
+      & $8\times$ Aniso + FXAA$^\parallel$  & 0.109 & 0.056 & ---   & ---   & 0.052 & 0.77 & 3.52 + 3.70 \\
+      & $4\times$ MSAA (Atlas-Mask)         & 0.128 & 0.111 & ---   & ---   & 0.016 & 0.57 & 28.12 + 2.38 \\
+      & SMAA $1\times$                      & 0.145 & 0.056 & ---   & ---   & 0.089 & 0.80 & 5.27 + 3.70 \\
+      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.156} & 0.062 & 0.011 & 0.061 & 0.023 & 1.08 & \textbf{16.17 + 3.70} \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.184 & 0.106 & --- & --- & 0.079 & 0.71 & 28.12 + 13.32 \\
+      & $4\times$ MSAA (Crop PS-$16{\times}$) & 0.187 & 0.172 & --- & --- & 0.016 & 0.53 & 11.25 + 2.38 \\
+      & $4\times$ MSAA (PS-$16{\times}$, $-1$) & 0.203 & 0.187 & --- & --- & 0.016 & 0.49 & 28.12 + 2.38 \\
+      & $4\times$ MSAA (PS-EWA, $0$)        & 0.240 & 0.223 & --- & --- & 0.017 & 0.44 & 28.12 + 2.38 \\
+      & $4\times$ MSAA (PS-EWA, $-1$)       & 0.326 & 0.309 & --- & --- & 0.017 & 0.55 & 28.12 + 2.38 \\
+      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 0.731 & 0.424 & --- & --- & 0.308 & 0.79 & 112.50 + 50.04 \\
+      & $4\times$ MSAA (Pooled, Mitch.)     & 0.860 & 0.844 & ---   & ---   & 0.016 & 4.44 & 32.52 + 0.00 \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{$1920\times 1080$\\Portrait (M1)}}
+      & $16\times$ HW Aniso                 & 0.116 & 0.082 & ---   & ---   & 0.034 & 0.66 & 0.00 + 7.25 \\
+      & $8\times$ HW Aniso                  & 0.117 & 0.083 & ---   & ---   & 0.034 & 0.75 & 0.00 + 7.25 \\
+      & $1\times$ Trilinear                 & 0.120 & 0.086 & ---   & ---   & 0.034 & 0.66 & 0.00 + 7.25 \\
+      & $8\times$ Aniso + FXAA$^\parallel$  & 0.194 & 0.082 & ---   & ---   & 0.112 & 0.69 & 7.91 + 7.25 \\
+      & $1\times$ EWA-Only                  & 0.241 & 0.205 & ---   & ---   & 0.035 & 0.59 & 0.00 + 7.25 \\
+      & $4\times$ MSAA (Atlas-Mask)         & 0.268 & 0.232 & ---   & ---   & 0.035 & 0.40 & 63.28 + 4.12 \\
+      & SMAA $1\times$                      & 0.269 & 0.082 & ---   & ---   & 0.187 & 0.70 & 11.87 + 7.25 \\
+      & $4\times$ MSAA (Crop PS-$16{\times}$) & 0.416 & 0.381 & --- & --- & 0.035 & 0.39 & 19.84 + 4.12 \\
+      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.419} & 0.214 & 0.024 & 0.130 & 0.052 & 0.96 & \textbf{30.23 + 7.25} \\
+      & $4\times$ MSAA (PS-$16{\times}$, $-1$) & 0.456 & 0.421 & --- & --- & 0.035 & 0.38 & 63.28 + 4.12 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.464 & 0.289 & --- & --- & 0.174 & 0.82 & 63.28 + 28.75 \\
+      & $4\times$ MSAA (PS-EWA, $-1$)       & 0.562 & 0.527 & --- & --- & 0.035 & 0.54 & 63.28 + 4.12 \\
+      & $4\times$ MSAA (PS-EWA, $0$)        & 0.567 & 0.532 & --- & --- & 0.035 & 0.42 & 63.28 + 4.12 \\
+      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 1.428 & 0.742 & --- & --- & 0.686 & 0.72 & 253.12 + 110.68 \\
+      & $4\times$ MSAA (Pooled, Mitch.)     & 1.514 & 1.476 & ---   & ---   & 0.035 & 2.88 & 73.17 + 0.00 \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{$2560\times 1440$\\Portrait (M1)}}
+      & $1\times$ Trilinear                 & 0.172 & 0.111 & ---   & ---   & 0.061 & 0.71 & 0.00 + 13.32 \\
+      & $16\times$ HW Aniso                 & 0.173 & 0.113 & ---   & ---   & 0.060 & 0.75 & 0.00 + 13.32 \\
+      & $8\times$ HW Aniso                  & 0.174 & 0.113 & ---   & ---   & 0.060 & 0.70 & 0.00 + 13.32 \\
+      & $1\times$ EWA-Only                  & 0.309 & 0.248 & ---   & ---   & 0.062 & 0.53 & 0.00 + 13.32 \\
+      & $8\times$ Aniso + FXAA$^\parallel$  & 0.315 & 0.116 & ---   & ---   & 0.199 & 0.84 & 14.06 + 13.32 \\
+      & SMAA $1\times$                      & 0.400 & 0.104 & ---   & ---   & 0.295 & 0.84 & 21.09 + 13.32 \\
+      & $4\times$ MSAA (Atlas-Mask)         & 0.413 & 0.351 & ---   & ---   & 0.061 & 0.45 & 112.50 + 8.23 \\
+      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.552} & 0.259 & 0.035 & 0.168 & 0.089 & 1.05 & \textbf{56.39 + 13.32} \\
+      & $4\times$ MSAA (Crop PS-$16{\times}$) & 0.645 & 0.584 & --- & --- & 0.061 & 0.49 & 37.62 + 8.23 \\
+      & $4\times$ MSAA (PS-$16{\times}$, $-1$) & 0.712 & 0.651 & --- & --- & 0.061 & 0.53 & 112.50 + 8.23 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.725 & 0.424 & --- & --- & 0.301 & 0.78 & 112.50 + 50.04 \\
+      & $4\times$ MSAA (PS-EWA, $-1$)       & 0.830 & 0.768 & --- & --- & 0.061 & 0.48 & 112.50 + 8.23 \\
+      & $4\times$ MSAA (PS-EWA, $0$)        & 0.885 & 0.823 & --- & --- & 0.061 & 0.44 & 112.50 + 8.23 \\
+      & $4\times$ MSAA (Pooled, Mitch.)     & 2.330 & 2.264 & ---   & ---   & 0.061 & 2.60 & 130.08 + 0.00 \\
+      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 2.516 & 1.290 & --- & --- & 1.227 & 1.56 & 450.00 + 164.00 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[t!]
+  \centering
+  \addtocounter{table}{-1}
+  \renewcommand{\theHtable}{\arabic{table}.continued}
+  \caption{(Continued) Resident GPU timings, CPU command recording, and \textit{Aux + Mask VRAM} for $4$K portrait and same-framing $1080$p foreground overlay ($256{\times}576 = 7.1\%$ viewport).}
+  \label{tab:perf_cont}
+  \scriptsize
+  \setlength{\tabcolsep}{2.4pt}
+  \renewcommand{\arraystretch}{0.86}
+  \setlength{\aboverulesep}{0.25ex}
+  \setlength{\belowrulesep}{0.25ex}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrrrrr@{}}
+    \toprule
+    \textbf{Resolution / Framing} & \textbf{Method} & \shortstack[r]{\textbf{GPU}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Pass 1}\\\textbf{/ Base}} & \textbf{Classify} & \shortstack[r]{\textbf{Sparse}\\\textbf{Draws}} & \shortstack[r]{\textbf{Resolve}\\\textbf{/ Blit}} & \shortstack[r]{\textbf{CPU Rec.}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Aux + Mask}\\\textbf{(MiB)}} \\
+    \midrule
+    \multirow{15}{*}{\shortstack[l]{$3840\times 2160$\\($4$K, Portrait)}}
+      & $1\times$ Trilinear                 & 0.397 & 0.265 & ---   & ---   & 0.132 & 1.41 & 0.00 + 28.75 \\
+      & $16\times$ HW Aniso                 & 0.417 & 0.283 & ---   & ---   & 0.134 & 1.06 & 0.00 + 28.75 \\
+      & $8\times$ HW Aniso                  & 0.420 & 0.288 & ---   & ---   & 0.132 & 1.48 & 0.00 + 28.75 \\
+      & $1\times$ EWA-Only                  & 0.535 & 0.401 & ---   & ---   & 0.134 & 0.80 & 0.00 + 28.75 \\
+      & $8\times$ Aniso + FXAA$^\parallel$  & 0.708 & 0.283 & ---   & ---   & 0.424 & 0.97 & 31.64 + 28.75 \\
+      & $4\times$ MSAA (Atlas-Mask)         & 0.896 & 0.761 & ---   & ---   & 0.135 & 0.44 & 253.12 + 18.04 \\
+      & SMAA $1\times$                      & 0.897 & 0.282 & ---   & ---   & 0.614 & 1.01 & 47.46 + 28.75 \\
+      & \textbf{CESAA (Unified MSAA4x)}     & \textbf{0.977} & 0.444 & 0.076 & 0.264 & 0.193 & 1.23 & \textbf{120.94 + 28.75} \\
+      & $4\times$ MSAA (Crop PS-$16{\times}$) & 1.359 & 1.226 & --- & --- & 0.133 & 0.68 & 79.38 + 18.04 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 1.468 & 0.765 & --- & --- & 0.702 & 0.74 & 253.12 + 110.68 \\
+      & $4\times$ MSAA (PS-$16{\times}$, $-1$) & 1.520 & 1.385 & --- & --- & 0.135 & 0.50 & 253.12 + 18.04 \\
+      & $4\times$ MSAA (PS-EWA, $-1$)       & 1.695 & 1.559 & --- & --- & 0.135 & 0.51 & 253.12 + 18.04 \\
+      & $4\times$ MSAA (PS-EWA, $0$)        & 1.949 & 1.814 & --- & --- & 0.135 & 0.39 & 253.12 + 18.04 \\
+      & $4\times$ MSAA (Pooled, Mitch.)     & 5.044 & 4.909 & ---   & --- & 0.135 & 3.11 & 292.68 + 0.00 \\
+      & $4{\times}4$ SSAA ($16$-spp, Bilin.)$^\dagger$ & 5.654 & 2.891 & --- & --- & 2.765 & 0.95 & 1012.50 + 489.91 \\
+    \midrule
+    \multicolumn{9}{@{}l}{\textit{Same-Framing $1080$p Foreground Overlay Study ($1920\times 1080$, \textbf{M1} occupying $256{\times}576 = 7.1\%$ viewport)}} \\
+    \midrule
+    \multirow{14}{*}{\shortstack[l]{$1920\times 1080$\\Overlay (M1)}}
+      & $1\times$ Trilinear                 & 0.051 & 0.017 & ---   & ---   & 0.034 & 0.60 & 0.00 + 2.52 \\
+      & $8\times$ HW Aniso                  & 0.051 & 0.018 & ---   & ---   & 0.034 & 0.66 & 0.00 + 2.52 \\
+      & $16\times$ HW Aniso                 & 0.052 & 0.018 & ---   & ---   & 0.034 & 0.56 & 0.00 + 2.52 \\
+      & $1\times$ EWA-Only                  & 0.062 & 0.028 & ---   & ---   & 0.034 & 0.70 & 0.00 + 2.52 \\
+      & \textbf{CESAA Cropped (MSAA4x)}     & \textbf{0.107} & 0.032 & 0.006 & 0.033 & 0.037 & 0.82 & \textbf{12.97 + 2.52} \\
+      & $4\times$ MSAA (Crop Color+Atlas)   & 0.109 & 0.076 & ---   & ---   & 0.034 & 0.71 & 4.50 + 0.85 \\
+      & $4\times$ MSAA (Crop PS-$16{\times}$) & 0.119 & 0.085 & --- & --- & 0.034 & 0.62 & 4.50 + 0.85 \\
+      & $8\times$ Aniso + FXAA$^\parallel$  & 0.125 & 0.018 & ---   & ---   & 0.108 & 0.61 & 7.91 + 2.52 \\
+      & CESAA Cropped (4-Tap Var.)          & 0.129 & 0.032 & 0.006 & 0.052 & 0.040 & 1.93 & 12.55 + 2.52 \\
+      & $4\times$ MSAA (Atlas-Mask Full)    & 0.165 & 0.130 & ---   & ---   & 0.034 & 0.42 & 63.28 + 0.85 \\
+      & SMAA $1\times$                      & 0.168 & 0.018 & ---   & ---   & 0.151 & 0.59 & 11.87 + 2.52 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.) & 0.216 & 0.043 & ---   & ---   & 0.173 & 0.63 & 63.28 + 9.84 \\
+      & $4\times$ MSAA (Crop Color+Pool)    & 0.528 & 0.494 & ---   & ---   & 0.034 & 2.51 & 5.20 + 0.00 \\
+      & $4{\times}4$ SSAA ($16$-spp, Bilin.) & 0.825 & 0.144 & ---  & ---   & 0.681 & 0.70 & 253.12 + 37.12 \\
+    \bottomrule
+  \end{tabular}}
+  \par\vspace{3pt}\raggedright\scriptsize $^\parallel$FXAA~3.11 uses an internal $4$\,B/px \texttt{RGBA8} staging buffer ($3.52$, $7.91$, $14.06$, and $31.64$\,MiB from $720$p to $4$K) reported alongside SMAA~$1\times$'s $6$\,B/px scratch. CESAA IQR across $720$p--$4$K is $0.0086$, $0.0074$, $0.0060$, and $0.0029$\,ms (sub-$0.17$\,ms $720$p WDDM jitter yields a $0.010$--$0.012$\,ms offset vs.\ Table~\ref{tab:local_ablation}). Under cross-platform \texttt{D24S8} fallback ($b_s{=}4$\,B/px, Eq.~\eqref{eq:msaa4x_mem}), CESAA logical Aux VRAM is $20.39$, $37.68$, $70.50$, and $150.70$\,MiB ($720$p--$4$K portrait; $1.38\times$--$1.68\times$ less than full-frame MSAA) and $14.66$\,MiB ($1080$p overlay; $4.32\times$ less). $^\dagger$At $4$K, $4{\times}4$ SSAA ($5.654$\,ms, IQR $0.2699$\,ms) consumes $1.47$\,GiB ($1012.50 + 489.91$\,MiB) Aux+Mask VRAM vs.\ CESAA's $120.94 + 28.75$\,MiB ($5.79\times$ speedup, $10.04\times$ less total Aux+Mask VRAM). Symmetric \texttt{MeshBatching::Exact} CPU recording (\textit{CPU / GPU ms}) spans: $16{\times}$ HW Aniso ($0.77/0.054$, $0.62/0.098$, $0.65/0.167$, $0.90/0.420$), SMAA~$1\times$ ($1.20/0.125$, $0.58/0.253$, $0.72/0.395$, $0.80/0.897$), $2{\times}2$ SSAA ($0.83/0.185$, $0.73/0.455$, $1.37/0.722$, $0.73/1.447$), and CESAA ($1.14/0.161$, $0.88/0.410$, $0.92/0.549$, $0.89/0.965$) across $720$p--$4$K.
+\end{table}
+
+\begin{table}[t!]
+  \centering
+  \caption{Reproducible public Direct3D~12 performance, pipelined $2$-in-flight end-to-end wall-clock frame time, and actual \texttt{GetResourceAllocationInfo} physical \texttt{D24S8} Aux VRAM on open-source \textbf{S5} ($100.0\%$ crop; $10.07\%$/$8.29\%$/$6.45\%$ sparse) and \textbf{S6} ($37.9\%$/$36.7\%$/$34.8\%$ crop; $1.47\%$/$1.05\%$/$0.67\%$ sparse) across $1080$p--$4$K (RTX~5060, $40$ warmup / $120$ timed frames, \texttt{CESAA\_PERF\_STUDY=1}; \texttt{supplement/results/d3d12\_s5\_s6\_perf.csv}).}
+  \label{tab:d3d12_perf}
+  \scriptsize
+  \setlength{\tabcolsep}{2.4pt}
+  \renewcommand{\arraystretch}{0.84}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    \textbf{Scene / Res.} & \textbf{Method} & \shortstack[r]{\textbf{GPU Med.}\\\textbf{(IQR, ms)}} & \shortstack[r]{\textbf{CPU Rec.}\\\textbf{(ms)}} & \shortstack[r]{\textbf{Wall 2-in-flt}\\\textbf{(ms/frame)}} & \shortstack[r]{\textbf{D24S8 Phys.}\\\textbf{(Log.) Aux MiB}} & \shortstack[r]{\textbf{Mask Phys.}\\\textbf{(MiB)}} \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{\textbf{S5} $1080$p\\($100\%$ crop)}}
+      & $1\times$ EWA-Only                     & 0.385 (0.001) & 0.032 & 0.532 &   0.00 (0.00) &  4.25 \\
+      & \textbf{CESAA (Cropped MSAA4x)}        & \textbf{0.728} (0.006) & 0.060 & \textbf{0.892} & 112.44 (102.83) &  4.25 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 0.974 (0.006) & 0.049 & 1.039 &  63.75 (63.28) & 15.94 \\
+      & $4\times$ MSAA (Full PS-$16\times$)    & 1.032 (0.007) & 0.050 & 1.124 &  64.00 (63.28) &  4.25 \\
+      & $4\times$ MSAA (Crop PS-$16\times$)    & 1.046 (0.009) & 0.050 & 1.132 &  64.00 (63.28) &  4.25 \\
+      & $4\times$ MSAA (Full PS-EWA)           & 1.197 (0.005) & 0.050 & 1.297 &  64.00 (63.28) &  4.25 \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{\textbf{S5} $1440$p\\($100\%$ crop)}}
+      & $1\times$ EWA-Only                     & 0.617 (0.006) & 0.041 & 0.732 &   0.00 (0.00) &  7.50 \\
+      & \textbf{CESAA (Cropped MSAA4x)}        & \textbf{1.214} (0.007) & 0.089 & \textbf{1.361} & 203.00 (182.81) &  7.50 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 1.723 (0.010) & 0.053 & 1.819 & 115.00 (112.50) & 28.75 \\
+      & $4\times$ MSAA (Full PS-$16\times$)    & 1.794 (0.003) & 0.055 & 1.929 & 116.00 (112.50) &  7.50 \\
+      & $4\times$ MSAA (Crop PS-$16\times$)    & 1.820 (0.004) & 0.055 & 1.937 & 116.00 (112.50) &  7.50 \\
+      & $4\times$ MSAA (Full PS-EWA)           & 2.006 (0.007) & 0.054 & 2.130 & 116.00 (112.50) &  7.50 \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{\textbf{S5} $4$K\\($100\%$ crop)}}
+      & $1\times$ EWA-Only                     & 1.224 (0.002) & 0.053 & 1.322 &   0.00 (0.00) & 15.94 \\
+      & \textbf{CESAA (Cropped MSAA4x)}        & \textbf{2.535} (0.008) & 0.096 & \textbf{2.643} & 447.88 (411.33) & 15.94 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 3.547 (0.020) & 0.045 & 3.707 & 255.00 (253.12) & 63.75 \\
+      & $4\times$ MSAA (Full PS-$16\times$)    & 3.673 (0.009) & 0.041 & 3.856 & 256.00 (253.12) & 15.94 \\
+      & $4\times$ MSAA (Crop PS-$16\times$)    & 3.703 (0.010) & 0.040 & 3.878 & 256.00 (253.12) & 15.94 \\
+      & $4\times$ MSAA (Full PS-EWA)           & 3.859 (0.005) & 0.040 & 4.019 & 256.00 (253.12) & 15.94 \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{\textbf{S6} $1080$p\\($37.9\%$ crop)}}
+      & $1\times$ EWA-Only                     & 0.100 (0.001) & 0.045 & 0.134 &   0.00 (0.00) &  4.25 \\
+      & \textbf{CESAA (Cropped MSAA4x)}        & 0.182 (0.001) & 0.082 & 0.227 &  \textbf{48.44} (43.91) &  4.25 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 0.095 (0.001) & 0.046 & 0.181 &  63.75 (63.28) & 15.94 \\
+      & $4\times$ MSAA (Full PS-$16\times$)    & 0.138 (0.001) & 0.046 & 0.192 &  64.00 (63.28) &  4.25 \\
+      & $4\times$ MSAA (Crop PS-$16\times$)    & 0.136 (0.001) & 0.049 & 0.183 &  24.00 (24.00) &  4.25 \\
+      & $4\times$ MSAA (Full PS-EWA)           & 0.136 (0.002) & 0.046 & 0.201 &  64.00 (63.28) &  4.25 \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{\textbf{S6} $1440$p\\($36.7\%$ crop)}}
+      & $1\times$ EWA-Only                     & 0.146 (0.001) & 0.045 & 0.186 &   0.00 (0.00) &  7.50 \\
+      & \textbf{CESAA (Cropped MSAA4x)}        & 0.259 (0.001) & 0.082 & 0.310 &  \textbf{87.00} (75.94) &  7.50 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 0.215 (0.007) & 0.029 & 0.295 & 115.00 (112.50) & 28.75 \\
+      & $4\times$ MSAA (Full PS-$16\times$)    & 0.266 (0.002) & 0.040 & 0.321 & 116.00 (112.50) &  7.50 \\
+      & $4\times$ MSAA (Crop PS-$16\times$)    & 0.272 (0.002) & 0.027 & 0.315 &  44.00 (41.25) &  7.50 \\
+      & $4\times$ MSAA (Full PS-EWA)           & 0.252 (0.003) & 0.045 & 0.322 & 116.00 (112.50) &  7.50 \\
+    \midrule
+    \multirow{6}{*}{\shortstack[l]{\textbf{S6} $4$K\\($34.8\%$ crop)}}
+      & $1\times$ EWA-Only                     & 0.212 (0.005) & 0.028 & 0.285 &   0.00 (0.00) & 15.94 \\
+      & \textbf{CESAA (Cropped MSAA4x)}        & \textbf{0.501} (0.003) & 0.079 & \textbf{0.581} & \textbf{175.88} (163.64) & 15.94 \\
+      & $2{\times}2$ SSAA ($4$-spp, Bilin.)    & 0.555 (0.005) & 0.027 & 0.636 & 255.00 (253.12) & 63.75 \\
+      & $4\times$ MSAA (Full PS-$16\times$)    & 0.587 (0.002) & 0.031 & 0.664 & 256.00 (253.12) & 15.94 \\
+      & $4\times$ MSAA (Crop PS-$16\times$)    & 0.587 (0.001) & 0.030 & 0.640 &  88.00 (88.00) & 15.94 \\
+      & $4\times$ MSAA (Full PS-EWA)           & 0.583 (0.005) & 0.029 & 0.662 & 256.00 (253.12) & 15.94 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\clearpage
 
 \small
 \bibliographystyle{jcgt}
